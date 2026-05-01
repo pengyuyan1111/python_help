@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人信息 - 适老化无障碍环境数字设计与服务平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        .tech-border {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+        }
+        /* 网格背景 */
+        body {
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #111827;
+        }
+        .tech-text {
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        .form-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #e2e8f0;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: #06b6d4;
+            color: white;
+            border: none;
+        }
+        .btn-primary:hover {
+            background: #0891b2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(6, 182, 212, 0.3);
+        }
+        .avatar-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid rgba(6, 182, 212, 0.3);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.2);
+        }
+        .avatar-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .avatar-upload {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 8px 0;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .avatar-upload:hover {
+            background: rgba(6, 182, 212, 0.8);
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .tab-btn.active {
+            background: #06b6d4;
+            color: white;
+        }
+        .tab-btn:hover:not(.active) {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        .flash-message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: 500;
+        }
+        .flash-success {
+            background: rgba(16, 185, 129, 0.2);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #10b981;
+        }
+        .flash-error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #ef4444;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- 导航栏占位 -->
+    <div style="height: 4rem;"></div>
+    <!-- 导航栏 -->
+    <nav class="gradient-bg text-white shadow-lg fixed w-full z-50 top-0">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <a href="/" class="text-2xl font-bold tech-text">适老化无障碍环境数字设计与服务平台</a>
+                <div class="flex items-center space-x-8">
+                    <div class="hidden md:flex space-x-8">
+                        <a href="/" class="hover:text-cyan-400 transition-colors">首页</a>
+                        <a href="/#upload" class="hover:text-cyan-400 transition-colors">信息上传</a>
+                        <a href="/#daily-news" class="hover:text-cyan-400 transition-colors">每日热点</a>
+                        <a href="/#about" class="hover:text-cyan-400 transition-colors">关于我们</a>
+                        <a href="/#contact" class="hover:text-cyan-400 transition-colors">联系我们</a>
+                    </div>
+                    <div class="relative">
+                        <button id="userInfoBtn" class="flex items-center focus:outline-none">
+                            <img id="navAvatar" src="{{ user.avatar if user.avatar else '/static/images/default-avatar.png' }}" alt="用户头像" class="w-8 h-8 rounded-full mr-2 border border-cyan-500">
+                            <span id="navUsername">{{ user.username }}</span>
+                            <i class="fas fa-chevron-down ml-2 text-xs"></i>
+                        </button>
+                        <!-- 用户菜单下拉框 -->
+                        <div id="userDropdown" class="absolute right-0 mt-2 w-48 bg-gray-900 rounded-md shadow-lg py-1 z-50 hidden">
+                            <a href="/profile" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white">
+                                <i class="fas fa-id-card mr-2"></i>查看个人信息
+                            </a>
+                            <a href="/my-orders" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white">
+                                <i class="fas fa-shopping-bag mr-2"></i>我的订单
+                            </a>
+                            <a href="#" id="logoutBtn" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white">
+                                <i class="fas fa-sign-out-alt mr-2"></i>退出登录
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容区域 -->
+    <main class="container mx-auto px-6 py-8" style="margin-top: 2rem;">
+        <div class="max-w-4xl mx-auto glass-effect rounded-xl p-8 mt-8 tech-border">
+            <h2 class="text-3xl font-bold text-white mb-6 tech-text text-center">个人信息</h2>
+            
+            <!-- 消息提示区域 -->
+            <div id="flashMessages" class="mb-6 hidden"></div>
+            
+            <!-- 头像部分 -->
+            <div class="flex justify-center mb-8">
+                <div class="avatar-container">
+                    <img id="avatarImage" src="{{ user.avatar if user.avatar else '/static/images/default-avatar.png' }}" alt="用户头像">
+                    <div class="avatar-upload" id="uploadAvatarBtn">
+                        <i class="fas fa-camera mr-1"></i> 更换头像
+                    </div>
+                    <input type="file" id="avatarInput" accept="image/*" class="hidden">
+                </div>
+            </div>
+            
+            <!-- 标签导航 -->
+            <div class="flex mb-6 space-x-4">
+                <button class="tab-btn active" data-tab="basicInfo">基本信息</button>
+                <button class="tab-btn" data-tab="security">安全设置</button>
+            </div>
+            
+            <!-- 基本信息标签内容 -->
+            <div id="basicInfo" class="tab-content active">
+                <form id="basicInfoForm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="form-group">
+                            <label for="username" class="form-label">用户名</label>
+                            <input type="text" id="username" name="username" class="form-control" value="{{ user.username }}">
+                        </div>
+                        <div class="form-group">
+                            <label for="phone" class="form-label">手机号</label>
+                            <input type="text" id="phone" name="phone" class="form-control" value="{{ user.phone }}" readonly>
+                            <small class="text-gray-400">手机号码无法修改</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="email" class="form-label">邮箱</label>
+                            <input type="email" id="email" name="email" class="form-control" value="{{ user.email or '' }}" placeholder="请输入邮箱">
+                        </div>
+                        <div class="form-group">
+                            <label for="real_name" class="form-label">真实姓名</label>
+                            <input type="text" id="real_name" name="real_name" class="form-control" value="{{ user.real_name or '' }}" placeholder="请输入真实姓名">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group mt-4">
+                        <button type="submit" class="btn btn-primary">保存修改</button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- 安全设置标签内容 -->
+            <div id="security" class="tab-content">
+                <form id="securityForm">
+                    <div class="form-group">
+                        <label for="oldPassword" class="form-label">当前密码</label>
+                        <input type="password" id="oldPassword" name="oldPassword" class="form-control" placeholder="请输入当前密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="newPassword" class="form-label">新密码</label>
+                        <input type="password" id="newPassword" name="newPassword" class="form-control" placeholder="请输入新密码">
+                    </div>
+                    <div class="form-group">
+                        <label for="confirmPassword" class="form-label">确认新密码</label>
+                        <input type="password" id="confirmPassword" name="confirmPassword" class="form-control" placeholder="请再次输入新密码">
+                    </div>
+                    
+                    <div class="form-group mt-4">
+                        <button type="submit" class="btn btn-primary">修改密码</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="gradient-bg text-white mt-16">
+        <div class="container mx-auto px-6 py-8">
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-300">
+                <p>&copy; 2024 适老化无障碍环境数字设计与服务平台. 保留所有权利.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // 页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取元素
+            const userInfoBtn = document.getElementById('userInfoBtn');
+            const userDropdown = document.getElementById('userDropdown');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            const basicInfoForm = document.getElementById('basicInfoForm');
+            const securityForm = document.getElementById('securityForm');
+            const uploadAvatarBtn = document.getElementById('uploadAvatarBtn');
+            const avatarInput = document.getElementById('avatarInput');
+            const avatarImage = document.getElementById('avatarImage');
+            const navAvatar = document.getElementById('navAvatar');
+            const flashMessages = document.getElementById('flashMessages');
+            
+            // 用户下拉菜单
+            userInfoBtn.addEventListener('click', function() {
+                userDropdown.classList.toggle('hidden');
+            });
+            
+            // 点击页面其他地方关闭下拉菜单
+            document.addEventListener('click', function(e) {
+                if (!userInfoBtn.contains(e.target) && !userDropdown.contains(e.target)) {
+                    userDropdown.classList.add('hidden');
+                }
+            });
+            
+            // 标签切换功能
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const tabId = this.getAttribute('data-tab');
+                    
+                    // 切换标签按钮活动状态
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 显示对应的标签内容
+                    tabContents.forEach(content => {
+                        content.classList.remove('active');
+                        if (content.id === tabId) {
+                            content.classList.add('active');
+                        }
+                    });
+                });
+            });
+            
+            // 加载用户数据
+            function loadUserData() {
+                fetch('/api/profile')
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            const user = data.user;
+                            document.getElementById('username').value = user.username || '';
+                            document.getElementById('phone').value = user.phone || '';
+                            document.getElementById('email').value = user.email || '';
+                            document.getElementById('real_name').value = user.real_name || '';
+                            
+                            // 更新头像
+                            if (user.avatar) {
+                                avatarImage.src = user.avatar;
+                                navAvatar.src = user.avatar;
+                            }
+                        } else {
+                            showFlashMessage('获取用户信息失败: ' + data.error, 'error');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('获取用户信息出错:', error);
+                        showFlashMessage('获取用户信息出错，请稍后再试', 'error');
+                    });
+            }
+            
+            // 显示消息提示
+            function showFlashMessage(message, type = 'success') {
+                flashMessages.innerHTML = `
+                    <div class="flash-message ${type === 'success' ? 'flash-success' : 'flash-error'}">
+                        ${message}
+                    </div>
+                `;
+                flashMessages.classList.remove('hidden');
+                
+                // 5秒后自动隐藏
+                setTimeout(() => {
+                    flashMessages.classList.add('hidden');
+                }, 5000);
+            }
+            
+            // 基本信息表单提交
+            basicInfoForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const formData = {
+                    username: document.getElementById('username').value,
+                    email: document.getElementById('email').value,
+                    real_name: document.getElementById('real_name').value
+                };
+                
+                fetch('/api/profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showFlashMessage('个人信息更新成功');
+                        // 更新用户显示名称
+                        document.getElementById('navUsername').textContent = formData.username;
+                    } else {
+                        showFlashMessage(data.error, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('更新个人信息出错:', error);
+                    showFlashMessage('更新个人信息出错，请稍后再试', 'error');
+                });
+            });
+            
+            // 安全设置表单提交
+            securityForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const oldPassword = document.getElementById('oldPassword').value;
+                const newPassword = document.getElementById('newPassword').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                
+                // 验证新密码
+                if (newPassword.length < 6) {
+                    showFlashMessage('新密码长度不能少于6位', 'error');
+                    return;
+                }
+                
+                if (newPassword !== confirmPassword) {
+                    showFlashMessage('两次输入的新密码不一致', 'error');
+                    return;
+                }
+                
+                const formData = {
+                    old_password: oldPassword,
+                    new_password: newPassword
+                };
+                
+                fetch('/api/profile', {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showFlashMessage('密码修改成功');
+                        
+                        // 清空密码输入框
+                        document.getElementById('oldPassword').value = '';
+                        document.getElementById('newPassword').value = '';
+                        document.getElementById('confirmPassword').value = '';
+                    } else {
+                        showFlashMessage(data.error, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('修改密码出错:', error);
+                    showFlashMessage('修改密码出错，请稍后再试', 'error');
+                });
+            });
+            
+            // 头像上传
+            uploadAvatarBtn.addEventListener('click', function() {
+                avatarInput.click();
+            });
+            
+            avatarInput.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const file = this.files[0];
+                    
+                    // 检查文件类型
+                    if (!file.type.match('image.*')) {
+                        showFlashMessage('请选择图片文件', 'error');
+                        return;
+                    }
+                    
+                    // 文件大小限制（2MB）
+                    if (file.size > 2 * 1024 * 1024) {
+                        showFlashMessage('图片大小不能超过2MB', 'error');
+                        return;
+                    }
+                    
+                    // 预览图片
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        avatarImage.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                    
+                    // 上传头像
+                    const formData = new FormData();
+                    formData.append('avatar', file);
+                    
+                    fetch('/api/profile/upload-avatar', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            showFlashMessage('头像上传成功');
+                            
+                            // 更新导航栏头像
+                            navAvatar.src = data.avatar_url;
+                        } else {
+                            showFlashMessage(data.error, 'error');
+                            // 恢复原来的头像
+                            avatarImage.src = navAvatar.src;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('上传头像出错:', error);
+                        showFlashMessage('上传头像出错，请稍后再试', 'error');
+                        // 恢复原来的头像
+                        avatarImage.src = navAvatar.src;
+                    });
+                }
+            });
+            
+            // 退出登录
+            logoutBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                
+                fetch('/api/logout', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    // 无论成功与否，都重定向到首页
+                    window.location.href = '/';
+                })
+                .catch(error => {
+                    console.error('退出登录失败:', error);
+                    // 仍然重定向到首页
+                    window.location.href = '/';
+                });
+            });
+            
+            // 初始加载
+            loadUserData();
+        });
+    </script>
+</body>
+</html> 

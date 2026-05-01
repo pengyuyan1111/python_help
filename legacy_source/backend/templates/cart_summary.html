@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>订单确认 - 智能家居定制</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- 添加Three.js库 -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+        .solution-card {
+            transition: all 0.3s ease;
+        }
+        .solution-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .cart-item {
+            transition: all 0.3s ease;
+        }
+        .cart-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 3D视图容器样式 */
+        .model-viewer-container {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.5rem;
+            background-color: #f0f0f0;
+            cursor: zoom-in;
+        }
+
+        .model-viewer-container canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .model-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 10;
+        }
+
+        /* 3D视图模态框样式 */
+        #modelViewerModal {
+            transition: opacity 0.3s ease;
+        }
+
+        /* 强制将模态框置于顶层 */
+        .force-on-top {
+            z-index: 9999 !important;
+        }
+
+        /* 3D视图模态框样式 */
+        #modelViewerModal {
+            transition: opacity 0.3s ease;
+        }
+
+        /* 强制将模态框置于顶层 */
+        .force-on-top {
+            z-index: 9999 !important;
+        }
+
+        /* 加载指示器样式 */
+        .loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- 新增：导航按钮 -->
+    <div class="fixed top-6 left-6 z-50 flex space-x-4">
+        <button onclick="history.back()" class="bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+            </svg>
+            返回
+        </button>
+        <a href="/" class="bg-blue-500 hover:bg-blue-600 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+            </svg>
+            返回首页
+        </a>
+    </div>
+    
+    <div class="container mx-auto px-4 py-8 mt-24">
+        <div class="flex flex-row gap-8">
+            <!-- 左侧：效果图纵向排列 -->
+            <div class="w-2/5 flex flex-col gap-4">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">已选方案3D效果图</h2>
+                    <div id="selected-solutions-images" class="flex flex-col gap-2"></div>
+                    </div>
+                </div>
+            <!-- 右侧：图纸横向排列和购物车内容 -->
+            <div class="w-3/5 flex flex-col gap-2">
+                <div> <!-- New wrapper -->
+                    <!-- 右上：图纸横向排列 -->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">已选方案效果</h2>
+                        <div id="selected-solutions-blueprints" class="flex flex-row gap-4">
+                            <!-- 图纸将通过JS动态添加，每个方案的blueprint_url -->
+                        </div>
+                    </div>
+                    <!-- 新增：用户上传图片模块 -->
+                    <div class="bg-white rounded-lg shadow-md p-6 mt-2">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">本次识别上传的原始图片</h2>
+                        <div id="user-uploaded-images" class="flex flex-row gap-4"></div>
+                    </div>
+                </div> <!-- End of new wrapper -->
+                <!-- 购物车内容 -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">购物车</h2>
+                    <div id="cart-items" class="space-y-4">
+                        <!-- 购物车内容将通过JavaScript动态添加 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 新增：总计区域 -->
+        <div class="mt-8 bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800">订单总计</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between text-lg">
+                    <span class="text-gray-600">方案总价:</span>
+                    <span id="solutions-total-price" class="font-semibold text-blue-600">¥0.00</span>
+                </div>
+                <div class="flex justify-between text-lg">
+                    <span class="text-gray-600">购物车产品总价:</span>
+                    <span id="cart-total-price" class="font-semibold text-green-600">¥0.00</span>
+                </div>
+                <hr class="my-3 border-gray-300">
+                <div class="flex justify-between text-2xl font-bold">
+                    <span class="text-gray-800">最终总计:</span>
+                    <span id="overall-total-price" class="text-red-600">¥0.00</span>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-end">
+                <button id="confirm-order" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-colors duration-300 text-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <i class="fas fa-check-circle mr-2"></i>确认订单
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新增：用户信息收集模态框 -->
+    <div id="user-info-modal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 max-w-lg w-full">
+            <div id="modal-content-area">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800 text-center">请填写收货信息</h3>
+                <form id="user-info-form">
+                    <div class="mb-4">
+                        <label for="modal-name" class="block text-sm font-medium text-gray-700 mb-1">姓名</label>
+                        <input type="text" id="modal-name" name="name" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="modal-phone" class="block text-sm font-medium text-gray-700 mb-1">手机号码</label>
+                        <input type="tel" id="modal-phone" name="phone" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required pattern="^1[3-9]\d{9}$" title="请输入有效的11位手机号码">
+                    </div>
+                    <div class="mb-4 grid grid-cols-3 gap-4">
+                        <div>
+                            <label for="modal-province" class="block text-sm font-medium text-gray-700 mb-1">省份</label>
+                            <select id="modal-province" name="province" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">请选择省份</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="modal-city" class="block text-sm font-medium text-gray-700 mb-1">城市</label>
+                            <select id="modal-city" name="city" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">请选择城市</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="modal-district" class="block text-sm font-medium text-gray-700 mb-1">区/县</label>
+                            <select id="modal-district" name="district" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">请选择区/县</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <label for="modal-address-detail" class="block text-sm font-medium text-gray-700 mb-1">详细地址</label>
+                        <textarea id="modal-address-detail" name="detail" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required></textarea>
+                    </div>
+                    <div class="flex justify-end space-x-4">
+                        <button type="button" id="modal-close-btn" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition">关闭</button>
+                        <button type="submit" id="modal-submit-btn" class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition">提交订单</button>
+                </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- 结束：用户信息收集模态框 -->
+
+    <!-- 图片查看模态框 -->
+    <div id="imageViewerModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="modal-backdrop"></div>
+        <div class="relative z-10 max-w-[80vw] w-full max-h-[80vh] flex flex-col items-center">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-center h-full w-full relative">
+                <!-- 加载指示器 -->
+                <div id="imageLoadingIndicator" class="absolute inset-0 flex items-center justify-center bg-transparent z-10 hidden">
+                    <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <img src="" alt="大图预览" id="modal-image" style="max-height: 70vh; max-width: 70vw; width: auto; height: auto;" class="object-contain rounded-lg shadow-2xl transition-all duration-300 transform scale-100">
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D模型查看模态框 -->
+    <div id="modelViewerModal" class="fixed inset-0 flex items-center justify-center hidden force-on-top">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="model-modal-backdrop"></div>
+        <div class="relative z-10 w-screen h-screen flex flex-col items-center p-4">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModelModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="modal-model-container" class="w-full h-full bg-gray-200 rounded-lg shadow-2xl">
+                <!-- 3D渲染器将被移动到这里 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/cityData.js') }}"></script>
+    <script>
+        // 存储所有3D查看器实例的对象
+        const modelViewers = {};
+
+        // 初始化所有3D视图
+        function initialize3DViewers() {
+            // 查找所有3D视图容器
+            const containers = document.querySelectorAll('[id^="3d-viewer-"]');
+            console.log(`找到${containers.length}个3D视图容器`);
+
+            containers.forEach(container => {
+                const viewerId = container.id;
+                const solutionId = viewerId.split('-').pop();
+                const modelUrl = container.getAttribute('data-model-url');
+                const fallbackImageUrl = container.getAttribute('data-render-image-url');
+
+                console.log(`初始化3D视图: ${viewerId}, 模型URL: ${modelUrl}, 回退图片URL: ${fallbackImageUrl}`);
+
+                // 如果有3D模型URL，初始化3D视图
+                if (modelUrl && modelUrl.trim() !== '') {
+                    try {
+                        // 创建Three.js查看器
+                        console.log(`尝试加载3D模型: ${modelUrl}`);
+                        initThreeJsViewer(container, modelUrl, solutionId);
+                    } catch (error) {
+                        console.error(`初始化3D视图失败: ${error.message}`);
+                        // 如果初始化失败，回退到静态图片
+                        fallbackToImage(container, fallbackImageUrl);
+                    }
+                } else {
+                    console.log(`没有3D模型URL，回退到静态图片: ${fallbackImageUrl}`);
+                    // 如果没有3D模型，回退到静态图片
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            });
+        }
+
+        // Three.js初始化函数
+        function initThreeJsViewer(container, modelUrl, solutionId) {
+            console.log(`开始初始化Three.js查看器: ${container.id}, 模型: ${modelUrl}`);
+
+            // 创建场景
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+
+            // 创建相机
+            const camera = new THREE.PerspectiveCamera(
+                75, container.clientWidth / container.clientHeight, 0.1, 1000
+            );
+
+            // 创建渲染器
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // 清空容器并添加渲染器
+            while (container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+            container.appendChild(renderer.domElement);
+
+            // 添加加载指示器
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.className = 'loading-indicator';
+            loadingIndicator.innerHTML = '<div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>';
+            container.appendChild(loadingIndicator);
+
+            // 创建控制器
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.25;
+            controls.enableZoom = true;
+
+            // 添加光源（与方案选择页面保持一致）
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+
+            // 加载3D模型
+            const loader = new THREE.GLTFLoader();
+            loader.load(
+                modelUrl,
+                function(gltf) {
+                    console.log('3D模型加载成功');
+
+                    // 移除加载指示器
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+
+                    const model = gltf.scene;
+                    scene.add(model);
+
+                    // 计算模型边界框并调整相机位置
+                    const box = new THREE.Box3().setFromObject(model);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = camera.fov * (Math.PI / 180);
+                    let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+
+                    camera.position.set(center.x, center.y, center.z + cameraZ * 1.5);
+                    camera.lookAt(center);
+                    controls.target.copy(center);
+
+                    // 添加额外的光照以增强效果（与方案选择页面保持一致）
+                    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+                    hemiLight.position.set(0, 200, 0);
+                    scene.add(hemiLight);
+
+                    // 添加聚光灯以增强细节
+                    const spotLight = new THREE.SpotLight(0xffffff, 0.8);
+                    spotLight.position.set(100, 200, 100);
+                    spotLight.castShadow = true;
+                    scene.add(spotLight);
+
+                    console.log('模型已添加到场景并调整位置');
+                },
+                function(xhr) {
+                    // 加载进度
+                    const percent = (xhr.loaded / xhr.total) * 100;
+                    console.log(`模型加载进度: ${percent.toFixed(2)}%`);
+                },
+                function(error) {
+                    console.error('加载3D模型失败:', error);
+                    // 加载失败时回退到静态图片
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+                    const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            );
+
+            // 渲染循环
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // 存储查看器实例
+            modelViewers[solutionId] = {
+                scene: scene,
+                camera: camera,
+                renderer: renderer,
+                controls: controls,
+                container: container,
+                handleResize: function(width, height) {
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(width, height);
+                }
+            };
+
+            // 添加点击事件以支持放大查看
+            container.addEventListener('click', function(e) {
+                // 确保点击的不是控制按钮
+                if (!e.target.closest('.model-controls')) {
+                    console.log(`点击3D视图容器，打开全屏查看: ${solutionId}`);
+                    openModelViewer(solutionId);
+                }
+            });
+
+            // 添加鼠标悬停效果
+            container.style.cursor = 'zoom-in';
+
+            // 处理窗口大小变化
+            const resizeObserver = new ResizeObserver(entries => {
+                for (let entry of entries) {
+                    const { width, height } = entry.contentRect;
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(width, height);
+                }
+            });
+            resizeObserver.observe(container);
+        }
+
+        // 回退到静态图片
+        function fallbackToImage(container, imageUrl) {
+            console.log(`回退到静态图片: ${imageUrl}`);
+
+            // 清空容器
+            while (container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+
+            // 创建图片元素
+            const img = document.createElement('img');
+            img.src = imageUrl || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNFNUU3RUIiLz48cGF0aCBkPSJNODAgOTRMNTIgMTQySDEzOEwxMjQgMTE4TDEwOSAxMzFMODAgOTRaIiBmaWxsPSIjOTRBM0IzIi8+PGNpcmNsZSBjeD0iMTQwIiBjeT0iNjAiIHI9IjEwIiBmaWxsPSIjOTRBM0IzIi8+PHRleHQgeD0iMTAwIiB5PSIxNjUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNjQ3NDhCIj7mlbDmja7liqjmgIE8L3RleHQ+PC9zdmc+';
+            img.className = 'w-full h-full rounded-lg object-contain cursor-pointer image-zoomable';
+            img.alt = '效果图';
+            img.setAttribute('data-img-src', imageUrl);
+            img.onclick = function() { openImageViewer(this); };
+
+            // 添加到容器
+            container.appendChild(img);
+
+            // 隐藏控制按钮
+            const controlsElement = container.parentNode.querySelector('.model-controls');
+            if (controlsElement) {
+                controlsElement.style.display = 'none';
+            }
+        }
+
+        // 打开3D模型查看器（全屏模式）
+        let currentViewerId = null;
+        let originalParent = null;
+
+        function openModelViewer(solutionId) {
+            console.log(`打开3D模型查看器: ${solutionId}`);
+
+            const viewerId = `3d-viewer-cart-${solutionId}`;
+            const viewerInstance = modelViewers[solutionId];
+
+            if (!viewerInstance) {
+                console.error(`找不到3D查看器实例: ${solutionId}`);
+                // 回退到静态图片查看
+                const container = document.getElementById(viewerId);
+                if (container) {
+                    const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                    if (fallbackImageUrl) {
+                        const img = document.createElement('img');
+                        img.setAttribute('data-img-src', fallbackImageUrl);
+                        openImageViewer(img);
+                    }
+                }
+                return;
+            }
+
+            currentViewerId = viewerId;
+            const modal = document.getElementById('modelViewerModal');
+            const modalContainer = document.getElementById('modal-model-container');
+            originalParent = document.getElementById(viewerId);
+
+            // 将渲染器的canvas移动到模态框
+            modalContainer.appendChild(viewerInstance.renderer.domElement);
+
+            // 显示模态框
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // 强制调整渲染器大小以适应新容器
+            // 需要延迟一帧以确保容器尺寸已更新
+            requestAnimationFrame(() => {
+                viewerInstance.handleResize(modalContainer.clientWidth, modalContainer.clientHeight);
+            });
+        }
+
+        // 关闭3D模型查看器
+        function closeModelViewer() {
+            console.log('关闭3D模型查看器');
+
+            if (!currentViewerId || !originalParent) {
+                console.log('没有活动的3D查看器需要关闭');
+                return;
+            }
+
+            const modal = document.getElementById('modelViewerModal');
+            const modalContainer = document.getElementById('modal-model-container');
+            const viewerInstance = modelViewers[currentViewerId.split('-').pop()];
+
+            if (viewerInstance && originalParent) {
+                // 将渲染器的canvas移回原始容器
+                originalParent.appendChild(viewerInstance.renderer.domElement);
+
+                // 调整渲染器大小以适应原始容器
+                requestAnimationFrame(() => {
+                    viewerInstance.handleResize(originalParent.clientWidth, originalParent.clientHeight);
+                });
+            }
+
+            // 隐藏模态框
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+
+            // 重置状态
+            currentViewerId = null;
+            originalParent = null;
+        }
+
+        // 旋转视图函数
+        function rotateView(solutionId) {
+            console.log(`旋转视图: ${solutionId}`);
+            const viewer = modelViewers[solutionId];
+            if (viewer && viewer.controls) {
+                // 自动旋转相机
+                const controls = viewer.controls;
+                const currentAzimuth = controls.getAzimuthalAngle();
+                const targetAzimuth = currentAzimuth + Math.PI / 4; // 旋转45度
+
+                // 平滑旋转动画
+                const startAzimuth = currentAzimuth;
+                const duration = 1000; // 1秒
+                const startTime = Date.now();
+
+                function animateRotation() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easeProgress = 1 - Math.pow(1 - progress, 3); // easeOut cubic
+
+                    const currentAngle = startAzimuth + (targetAzimuth - startAzimuth) * easeProgress;
+                    controls.setAzimuthalAngle(currentAngle);
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animateRotation);
+                    }
+                }
+
+                animateRotation();
+            }
+        }
+
+        // 初始化所有3D视图
+        function init3DViewers() {
+            console.log('开始初始化购物车页面的3D视图');
+
+            // 查找所有3D视图容器
+            const containers = document.querySelectorAll('.model-viewer-container');
+            console.log(`找到 ${containers.length} 个3D视图容器`);
+
+            containers.forEach(container => {
+                const viewerId = container.id;
+                const solutionId = viewerId.split('-').pop();
+                const modelUrl = container.getAttribute('data-model-url');
+                const fallbackImageUrl = container.getAttribute('data-render-image-url');
+
+                console.log(`初始化3D视图: ${viewerId}, 模型URL: ${modelUrl}, 回退图片URL: ${fallbackImageUrl}`);
+
+                // 如果有3D模型URL，初始化3D视图
+                if (modelUrl && modelUrl.trim() !== '') {
+                    try {
+                        // 创建Three.js查看器
+                        console.log(`尝试加载3D模型: ${modelUrl}`);
+                        initThreeJsViewer(container, modelUrl, solutionId);
+                    } catch (error) {
+                        console.error(`初始化3D视图失败: ${error.message}`);
+                        // 如果初始化失败，回退到静态图片
+                        fallbackToImage(container, fallbackImageUrl);
+                    }
+                } else {
+                    console.log(`没有3D模型URL，回退到静态图片: ${fallbackImageUrl}`);
+                    // 如果没有3D模型，回退到静态图片
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            });
+        }
+
+        // URL验证函数
+        function validateImageUrl(url) {
+            // 检查URL是否为有效字符串
+            if (!url || typeof url !== 'string' || url.trim() === '') {
+                console.log('图纸URL无效：', url);
+                return false;
+            }
+            
+            // 检查URL是否是绝对URL或以/开头的相对URL
+            if (!url.startsWith('http') && !url.startsWith('/')) {
+                console.log('图纸URL格式异常：', url);
+                return false;
+            }
+            
+            // 检查URL是否以常见图片扩展名结尾
+            const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp'];
+            const hasImageExtension = imageExtensions.some(ext => url.toLowerCase().endsWith(ext));
+            if (!hasImageExtension) {
+                console.log('图纸URL可能不是图片：', url);
+                // 这里不返回false，因为有些URL可能没有文件扩展名但仍是有效的图片
+            }
+            
+            return true;
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化图片查看器
+            const modal = document.getElementById('imageViewerModal');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const closeModalButton = document.getElementById('closeModal');
+            
+            if (closeModalButton) {
+                closeModalButton.addEventListener('click', closeImageViewer);
+            }
+            
+            if (modalBackdrop) {
+                modalBackdrop.addEventListener('click', closeImageViewer);
+            }
+            
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+                    closeImageViewer();
+                }
+            });
+
+            // 初始化3D模型查看器事件监听器
+            const modelModal = document.getElementById('modelViewerModal');
+            const modelModalBackdrop = document.getElementById('model-modal-backdrop');
+            const closeModelModalButton = document.getElementById('closeModelModal');
+
+            if (closeModelModalButton) {
+                closeModelModalButton.addEventListener('click', closeModelViewer);
+            }
+
+            if (modelModalBackdrop) {
+                modelModalBackdrop.addEventListener('click', closeModelViewer);
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modelModal && !modelModal.classList.contains('hidden')) {
+                    closeModelViewer();
+                }
+            });
+            
+            // 监听动态创建的图片元素
+            document.addEventListener('click', function(e) {
+                if (e.target && e.target.classList.contains('image-zoomable')) {
+                    e.preventDefault();
+                    openImageViewer(e.target);
+                }
+
+                // 处理旋转视图按钮点击
+                if (e.target && e.target.classList.contains('rotate-view-btn')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const viewerId = e.target.getAttribute('data-viewer-id');
+                    const solutionId = viewerId.split('-').pop();
+                    rotateView(solutionId);
+                }
+            });
+            
+            // 获取URL中的方案ID
+            const urlParams = new URLSearchParams(window.location.search);
+            const solutionIds = urlParams.getAll('solution_ids');
+            
+            // 获取方案列表容器
+            const solutionsContainer = document.getElementById('selected-solutions-images');
+            
+            // 获取购物车数据
+            const cartData = JSON.parse(localStorage.getItem('productSelections') || '{}');
+            const cartItemsContainer = document.getElementById('cart-items');
+            // Get references to the new total display elements
+            const solutionsTotalPriceElement = document.getElementById('solutions-total-price');
+            const cartTotalPriceElement = document.getElementById('cart-total-price');
+            const overallTotalPriceElement = document.getElementById('overall-total-price');
+            const confirmOrderButton = document.getElementById('confirm-order');
+            
+            // --- 新增：获取模态框元素 ---
+            const userInfoModal = document.getElementById('user-info-modal');
+            const userInfoForm = document.getElementById('user-info-form');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+            const modalSubmitBtn = document.getElementById('modal-submit-btn');
+            const modalProvinceSelect = document.getElementById('modal-province');
+            const modalCitySelect = document.getElementById('modal-city');
+            const modalDistrictSelect = document.getElementById('modal-district');
+            const modalNameInput = document.getElementById('modal-name');
+            const modalPhoneInput = document.getElementById('modal-phone');
+            const modalAddressDetailInput = document.getElementById('modal-address-detail');
+            // --- 结束：获取模态框元素 ---
+
+            let solutionsTotalPrice = 0;
+            let cartTotalPrice = 0; 
+            let hasCartItems = false;
+            let hasSolutions = false;
+
+            // Function to update the final total display
+            function updateOverallTotal() {
+                const overallTotal = solutionsTotalPrice + cartTotalPrice;
+                if (solutionsTotalPriceElement) solutionsTotalPriceElement.textContent = `¥${solutionsTotalPrice.toFixed(2)}`;
+                if (cartTotalPriceElement) cartTotalPriceElement.textContent = `¥${cartTotalPrice.toFixed(2)}`;
+                if (overallTotalPriceElement) overallTotalPriceElement.textContent = `¥${overallTotal.toFixed(2)}`;
+                
+                // Enable button only if there are solutions OR cart items
+                if (confirmOrderButton) {
+                    confirmOrderButton.disabled = !(hasSolutions || hasCartItems);
+                    if (confirmOrderButton.disabled) {
+                         confirmOrderButton.classList.add('opacity-50', 'cursor-not-allowed');
+                    } else {
+                         confirmOrderButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                }
+            }
+
+            // Fetch and display selected solutions, calculate their total price
+            if (solutionIds.length > 0) {
+                hasSolutions = true;
+                const fetchPromises = solutionIds.map(id => 
+                    fetch(`/api/solution/${id}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            if (!data.success) throw new Error('方案不存在');
+                            const solution = data.solution;
+                            console.log(`方案${id}的数据:`, solution);
+                            
+                            // 如果API没有返回blueprint_url字段，发送额外请求获取图纸URL
+                            if (!solution.blueprint_url) {
+                                console.log(`方案${id}未返回blueprint_url字段，尝试获取详细信息`);
+                                // 发送额外的请求获取完整的方案数据，包括blueprint_url
+                                fetch(`/api/solution_details/${id}`)
+                                    .then(response => {
+                                        console.log(`获取方案${id}详情的响应状态:`, response.status);
+                                        return response.json();
+                                    })
+                                    .then(detailData => {
+                                        console.log(`获取到方案${id}的详细数据:`, detailData);
+                                        if (detailData.success && detailData.solution && detailData.solution.blueprint_url) {
+                                            // 更新solution对象的blueprint_url字段
+                                            solution.blueprint_url = detailData.solution.blueprint_url;
+                                            console.log(`已获取方案${id}的图纸URL:`, solution.blueprint_url);
+                                            
+                                            // 验证获取到的URL是否有效
+                                            if (!validateImageUrl(solution.blueprint_url)) {
+                                                console.warn(`方案${id}的图纸URL无效:`, solution.blueprint_url);
+                                            }
+                                            
+                                            // 更新图片元素的src和data-img-src属性
+                                            const blueprintImg = document.querySelector(`#blueprint-img-${solution.id}`);
+                                            if (blueprintImg) {
+                                                console.log(`找到图纸图片元素，ID为blueprint-img-${solution.id}`);
+                                                blueprintImg.src = solution.blueprint_url;
+                                                blueprintImg.setAttribute('data-img-src', solution.blueprint_url);
+                                                
+                                                // 更新图纸说明文字
+                                                const blueprintText = document.querySelector(`#blueprint-text-${solution.id}`);
+                                                if (blueprintText) {
+                                                    blueprintText.textContent = '图纸';
+                                                } else {
+                                                    console.warn(`未找到图纸文本元素，ID为blueprint-text-${solution.id}`);
+                                                }
+                                            } else {
+                                                console.warn(`未找到图纸图片元素，ID为blueprint-img-${solution.id}`);
+                                            }
+                                        } else {
+                                            console.log(`无法获取方案${id}的图纸URL，API响应:`, detailData);
+                                        }
+                                    })
+                                    .catch(err => {
+                                        console.error(`获取方案${id}详细信息出错:`, err);
+                                    });
+                            } else {
+                                console.log(`方案${id}已包含blueprint_url:`, solution.blueprint_url);
+                            }
+                            
+                            solutionsTotalPrice += (solution.price || 0); // Accumulate solution price
+                            // Create solution card (existing logic)
+                            const solutionCard = document.createElement('div');
+                            solutionCard.className = 'solution-card bg-gray-50 rounded-lg p-4 shadow';
+                            
+                            solutionCard.innerHTML = `
+                                <h3 class="text-lg font-semibold text-blue-700 mb-3">${solution.name || solution.title || '方案 #' + id}</h3>
+                                <div class="flex flex-col gap-4">
+                                    <div class="flex flex-col gap-6">
+                                        <div class="flex flex-col md:flex-row gap-4">
+                                            <div class="flex-1 w-full">
+                                                <h4 class="text-base font-medium text-gray-700 mb-2">效果图</h4>
+                                                <!-- 3D视图容器 -->
+                                                <div class="relative rounded-lg overflow-hidden shadow-md hover:shadow-lg transition duration-300 group">
+                                                    <div id="3d-viewer-${solution.id}" class="model-viewer-container"
+                                                         data-model-url="${solution.models_url || ''}"
+                                                         data-render-image-url="${solution.render_image_url || ''}"
+                                                         onclick="openModelViewer('${solution.id}')">
+                                                        <!-- 3D视图将在这里渲染 -->
+                                                    </div>
+                                                    <div class="model-controls">
+                                                        <button class="px-2 py-1 bg-blue-600/80 hover:bg-blue-700 text-white rounded-lg transition duration-300 backdrop-blur-sm text-xs rotate-view-btn" data-viewer-id="3d-viewer-${solution.id}">
+                                                            <i class="fas fa-sync-alt mr-1"></i>旋转视图
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="flex-1 w-full">
+                                                <h4 class="text-base font-medium text-gray-700 mb-2">图纸</h4>
+                                                <img 
+                                                    id="blueprint-img-${solution.id}"
+                                                    src="${solution.blueprint_url || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNFREYyRjciLz48cGF0aCBkPSJNNDAgNDBIMTYwTTE2MCAxNjBINDBNNDAgNDBWMTYwTTE2MCA0MFYxNjAiIHN0cm9rZT0iIzk0QTNCMyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTYwIDgwSDgwTDEwMCAxMjBMODAgMTQwSDYwIiBzdHJva2U9IiM5NEEzQjMiIHN0cm9rZS13aWR0aD0iMiIvPjxyZWN0IHg9IjExMCIgeT0iNzAiIHdpZHRoPSIzMCIgaGVpZ2h0PSI0MCIgc3Ryb2tlPSIjOTRBM0IzIiBzdHJva2Utd2lkdGg9IjIiLz48dGV4dCB4PSIxMDAiIHk9IjE4MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0QjU1NjMiPuW9ouekujwvdGV4dD48L3N2Zz4='}" 
+                                                    alt="方案图纸" 
+                                                    class="w-full h-auto max-h-80 rounded-lg object-contain border cursor-pointer image-zoomable" 
+                                                    data-img-src="${solution.blueprint_url || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNFREYyRjciLz48cGF0aCBkPSJNNDAgNDBIMTYwTTE2MCAxNjBINDBNNDAgNDBWMTYwTTE2MCA0MFYxNjAiIHN0cm9rZT0iIzk0QTNCMyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTYwIDgwSDgwTDEwMCAxMjBMODAgMTQwSDYwIiBzdHJva2U9IiM5NEEzQjMiIHN0cm9rZS13aWR0aD0iMiIvPjxyZWN0IHg9IjExMCIgeT0iNzAiIHdpZHRoPSIzMCIgaGVpZ2h0PSI0MCIgc3Ryb2tlPSIjOTRBM0IzIiBzdHJva2Utd2lkdGg9IjIiLz48dGV4dCB4PSIxMDAiIHk9IjE4MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0QjU1NjMiPuW9ouekujwvdGV4dD48L3N2Zz4='}"
+                                                    onerror="this.onerror=null; console.log('图纸加载失败:' + this.src); this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNGREVDRUMiLz48cGF0aCBkPSJNODggNjRIODRMODQgMTM2SDg4TDg4IDY0WiIgZmlsbD0iI0ZGNkE2QSIvPjxwYXRoIGQ9Ik0xMTYgNjRIMTEyTDExMiAxMzZIMTE2TDExNiA2NFoiIGZpbGw9IiNGRjZBNkEiLz48cGF0aCBkPSJNMTAwIDEwMEMxMTEuMDQ2IDEwMCAxMjAgOTEuMDQ1NyAxMjAgODBDMTIwIDY4Ljk1NDMgMTExLjA0NiA2MCAxMDAgNjBDODguOTU0MyA2MCA4MCA2OC45NTQzIDgwIDgwQzgwIDkxLjA0NTcgODguOTU0MyAxMDAgMTAwIDEwMFoiIGZpbGw9IiNGRjZBNkEiLz48dGV4dCB4PSIxMDAiIHk9IjE3MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNGRjZBNkEiPuaXoOazleWKoOi9veWbvueJhzwvdGV4dD48L3N2Zz4=';"
+                                                    onclick="openImageViewer(this)"
+                                                />
+                                                <p id="blueprint-text-${solution.id}" class="text-center text-sm text-gray-500 mt-1">图纸${solution.blueprint_url ? '' : '(暂无)'}</p>
+                                                <!-- 添加调试信息按钮 -->
+                                                <button 
+                                                    onclick="event.preventDefault(); toggleDebugInfo('debug-info-${solution.id}');" 
+                                                    class="hidden mt-2 text-xs text-gray-400 hover:text-blue-500 focus:outline-none w-full text-center">
+                                                    <i class="fas fa-bug mr-1"></i>调试信息
+                                                </button>
+                                                <!-- 调试信息面板 -->
+                                                <div id="debug-info-${solution.id}" class="hidden mt-2 p-2 bg-gray-100 text-xs text-gray-600 rounded">
+                                                    <p>图纸URL: <span class="break-all">${solution.blueprint_url || '未设置'}</span></p>
+                                                    <p class="mt-1">方案ID: ${solution.id}</p>
+                                                    <button 
+                                                        onclick="event.preventDefault(); refreshBlueprintImage('${solution.id}', '${solution.blueprint_url || ''}');" 
+                                                        class="mt-2 px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs">
+                                                        尝试刷新图纸
+                                                    </button>
+                                                </div>
+                                                <!-- 结束调试信息面板 -->
+                                            </div>
+                                    </div>
+                                        <div class="w-full">
+                                        <p class="text-base text-gray-700 font-semibold">${solution.description || '暂无描述'}</p>
+                                        <p class="mt-2 text-lg font-bold text-red-600">方案价格: ¥${(solution.price || 0).toFixed(2)}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                            solutionsContainer.appendChild(solutionCard);
+                        })
+                        .catch(error => {
+                            const errorCard = document.createElement('div');
+                            errorCard.className = 'bg-red-50 text-red-600 p-4 rounded-lg';
+                            errorCard.textContent = `方案 #${id} 加载失败`;
+                            solutionsContainer.appendChild(errorCard);
+                        })
+                );
+                
+                // Wait for all solution fetches to complete before updating total
+                Promise.all(fetchPromises).finally(() => {
+                    updateOverallTotal();
+                    // 初始化3D视图
+                    setTimeout(() => {
+                        initialize3DViewers();
+                    }, 100);
+                });
+            } else {
+                solutionsContainer.innerHTML = '<p class="text-gray-500 text-center">未选择任何方案</p>';
+                updateOverallTotal(); // Update total even if no solutions
+            }
+
+            // Display cart items and calculate cart total price
+            const cartItems = Object.entries(cartData).map(([id, data]) => {
+                if (typeof data === 'object' && data.quantity > 0) {
+                    return {
+                        id: id,
+                        name: data.name || `产品 ${id}`,
+                        quantity: data.quantity,
+                        price: data.price || 0,
+                        unit: data.unit || '个',
+                        description: data.description || '',
+                        image: data.image || '/static/images/placeholder.jpg',
+                        total: data.total || (data.price * data.quantity)
+                    };
+                }
+                return null;
+            }).filter(item => item !== null);
+
+            if (cartItems.length === 0) {
+                cartItemsContainer.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fas fa-shopping-cart text-4xl text-gray-400 mb-4"></i>
+                        <p class="text-gray-500">购物车是空的</p>
+                    </div>
+                `;
+                confirmOrderButton.disabled = true;
+                confirmOrderButton.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                // 只展示分组，不展示商品内容，每组都显示
+                const groupOrder = ['bedroom', 'bathroom', 'kitchen', 'other'];
+                const groupNames = {
+                    'bedroom': '卧室',
+                    'bathroom': '卫生间',
+                    'kitchen': '厨房',
+                    'other': '其他'
+                };
+                // 分组
+                const grouped = { bedroom: [], bathroom: [], kitchen: [], other: [] };
+                cartItems.forEach(item => {
+                    const type = item.room_type || 'other';
+                    if (grouped[type]) {
+                        grouped[type].push(item);
+                    } else {
+                        grouped['other'].push(item);
+                    }
+                });
+                // 渲染：每组都显示，只显示分组标题和空卡片区域
+                cartItemsContainer.innerHTML = groupOrder.map(type => {
+                    return `
+                        <div class="cart-group mb-10">
+                            <h3 class="text-2xl font-bold text-blue-700 mb-5 border-l-4 border-blue-400 pl-4">${groupNames[type]}</h3>
+                            <div class="flex flex-wrap gap-6 min-h-16 bg-gray-50 rounded-xl border border-dashed border-blue-200 items-center justify-center text-gray-400 text-lg" style="height:64px;">
+                                ${grouped[type].length === 0 ? '（暂无商品）' : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateOverallTotal();
+
+            // 更新购物车总价显示
+            if (cartTotalPriceElement) {
+                cartTotalPriceElement.textContent = `¥${cartTotalPrice.toFixed(2)}`;
+            }
+
+            // 计算并更新最终总计
+            const overallTotalPrice = solutionsTotalPrice + cartTotalPrice;
+            if (overallTotalPriceElement) {
+                overallTotalPriceElement.textContent = `¥${overallTotalPrice.toFixed(2)}`;
+            }
+
+            // 根据是否有内容启用或禁用确认按钮
+            if (confirmOrderButton) {
+                confirmOrderButton.disabled = !(hasCartItems || hasSolutions);
+            }
+
+            // --- 新增：模态框和地址联动逻辑 ---
+            function openModal() {
+                if (userInfoModal) userInfoModal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                if (userInfoModal) userInfoModal.classList.add('hidden');
+            }
+
+            // 原确认订单按钮现在打开模态框
+            if (confirmOrderButton) {
+                confirmOrderButton.addEventListener('click', function(e) {
+                    e.preventDefault(); // 阻止可能的默认行为
+                    // 可以在这里添加检查，比如购物车是否为空
+                    if (!this.disabled) { // 仅在按钮启用时打开
+                         openModal();
+                    }
+                });
+            }
+            
+            // 模态框关闭按钮
+            if (modalCloseBtn) {
+                modalCloseBtn.addEventListener('click', closeModal);
+            }
+            
+            // 点击模态框外部区域关闭 (可选)
+            if (userInfoModal) {
+                userInfoModal.addEventListener('click', function(event) {
+                    if (event.target === userInfoModal) {
+                        closeModal();
+                    }
+                });
+            }
+
+            // 初始化省份下拉框
+            if (modalProvinceSelect && typeof cityData !== 'undefined') {
+                cityData.forEach(province => {
+                    const option = document.createElement('option');
+                    option.value = province.name;
+                    option.textContent = province.name;
+                    modalProvinceSelect.appendChild(option);
+                });
+
+                // 省份变化时更新城市下拉框
+                modalProvinceSelect.addEventListener('change', function() {
+                    const selectedProvinceName = this.value;
+                    modalCitySelect.innerHTML = '<option value="">请选择城市</option>'; // 清空城市
+                    modalDistrictSelect.innerHTML = '<option value="">请选择区/县</option>'; // 清空区域
+                    if (selectedProvinceName) {
+                        const selectedProvince = cityData.find(p => p.name === selectedProvinceName);
+                        if (selectedProvince && selectedProvince.city) {
+                            selectedProvince.city.forEach(city => {
+                                const option = document.createElement('option');
+                                option.value = city.name;
+                                option.textContent = city.name;
+                                modalCitySelect.appendChild(option);
+                            });
+                        }
+                    }
+                });
+
+                // 城市变化时更新区域下拉框
+                modalCitySelect.addEventListener('change', function() {
+                    const selectedCityName = this.value;
+                    const selectedProvinceName = modalProvinceSelect.value;
+                    modalDistrictSelect.innerHTML = '<option value="">请选择区/县</option>'; // 清空区域
+                    if (selectedCityName && selectedProvinceName) {
+                        const selectedProvince = cityData.find(p => p.name === selectedProvinceName);
+                        const selectedCity = selectedProvince?.city?.find(c => c.name === selectedCityName);
+                        if (selectedCity && selectedCity.district) { // Check if district array exists
+                            selectedCity.district.forEach(districtName => { // Iterate over the string array
+                                const option = document.createElement('option');
+                                option.value = districtName; // Use the string directly
+                                option.textContent = districtName; // Use the string directly
+                                modalDistrictSelect.appendChild(option);
+                            });
+                        }
+                    }
+                });
+            } else {
+                 // Added console log for debugging
+                 if (!modalProvinceSelect) console.error("错误：未能找到省份下拉框元素 (ID: modal-province)！请检查 HTML。");
+                 if (typeof cityData === 'undefined') console.error("错误：cityData 变量未定义！请检查 static/js/cityData.js 文件是否正确加载并定义了全局变量 cityData。");
+            }
+            
+
+            // 模态框表单提交处理
+            if (userInfoForm) {
+                userInfoForm.addEventListener('submit', function(e) {
+                    e.preventDefault(); // 阻止默认表单提交
+
+                    // 收集用户信息
+                    const userInfo = {
+                        name: modalNameInput.value,
+                        phone: modalPhoneInput.value.trim().replace(/\s+/g, ''), // 修改：去除空格
+                        address: {
+                            province: modalProvinceSelect.value,
+                            city: modalCitySelect.value,
+                            district: modalDistrictSelect.value,
+                            detail: modalAddressDetailInput.value
+                        }
+                    };
+
+                    // 验证手机号
+                    const phoneRegex = /^1[3-9]\d{9}$/;
+                    if (!phoneRegex.test(userInfo.phone)) {
+                        alert('请输入有效的11位手机号码！');
+                        modalPhoneInput.focus();
+                        return; // 阻止继续提交
+                    }
+                    
+                    // 获取已选方案 ID 列表 (之前已获取)
+                    // const selectedSolutionIds = [...];
+                    
+                    // 获取购物车产品数据 (之前已解析)
+                    // const cartData = JSON.parse(...);
+                    const products = Object.entries(cartData).map(([id, data]) => ({
+                        id: id, // 这个ID可能是复合ID，后端需要能解析
+                        name: data.name,
+                        quantity: data.quantity,
+                        price: data.price,
+                        unit: data.unit,
+                        // description: data.description // 按需添加
+                    }));
+                    
+                    // 构建最终提交数据
+                    const submissionData = {
+                        ...userInfo, // 用户信息
+                        selectedSolutions: solutionIds, // 使用正确的变量名 solutionIds
+                        cartProducts: products, // 购物车产品列表
+                        serviceType: '综合订单' // 或根据情况设置
+                    };
+
+                    // 添加识别记录ID到提交数据
+                    const storedRecordIds = localStorage.getItem('current_recognition_ids');
+                    if (storedRecordIds) {
+                        try {
+                            const recordIds = JSON.parse(storedRecordIds);
+                            if (recordIds && recordIds.length > 0) {
+                                submissionData.recognition_record_ids = recordIds.join(',');
+                                console.log('添加recognition_record_ids到订单数据:', submissionData.recognition_record_ids);
+                            }
+                        } catch (e) {
+                            console.error('解析localStorage中的recognition_record_ids失败:', e);
+                        }
+                    }
+
+                    console.log("准备提交订单数据:", submissionData);
+                    modalSubmitBtn.disabled = true; // 防止重复提交
+                    modalSubmitBtn.textContent = '提交中...';
+
+                    // 发送数据到后端 /api/submit
+                    fetch('/api/submit', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(submissionData),
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('后端响应:', data);
+                        if (data.success) {
+                            // --- 修改成功处理逻辑 ---
+                            const modalContentArea = document.getElementById('modal-content-area');
+                            if (modalContentArea) {
+                                modalContentArea.innerHTML = `
+                                    <div class="text-center py-8">
+                                        <i class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
+                                        <h3 class="text-2xl font-bold text-gray-800">订单提交成功！</h3>
+                                        <p class="text-gray-600 mt-2">感谢您的订购，我们会尽快处理。</p>
+                                        <div class="mt-8">
+                                            <button type="button" id="modal-complete-btn" class="px-8 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition text-lg">返回首页</button>
+                                        </div>
+                                    </div>
+                                `;
+                                // 为新的按钮添加事件监听
+                                const completeBtn = document.getElementById('modal-complete-btn');
+                                if(completeBtn) {
+                                     completeBtn.addEventListener('click', () => {
+                                         window.location.href = '/'; // 跳转回首页
+                                     });
+                                }
+                            }
+                            
+                            // 清空本地存储
+                            localStorage.removeItem('selectedSolutions');
+                localStorage.removeItem('productSelections');
+                            
+                            // 不再自动关闭模态框或跳转
+                            // closeModal(); 
+                            // window.location.href = '/'; 
+                            // --- 结束修改 ---
+                        } else {
+                            alert('订单提交失败: ' + (data.error || '未知错误'));
+                            modalSubmitBtn.disabled = false;
+                            modalSubmitBtn.textContent = '提交订单';
+                        }
+                    })
+                    .catch((error) => {
+                        console.error('提交订单时出错:', error);
+                        alert('提交订单时发生网络错误，请稍后重试。');
+                        modalSubmitBtn.disabled = false;
+                        modalSubmitBtn.textContent = '提交订单';
+                    });
+                });
+            }
+            // --- 结束：模态框和地址联动逻辑 ---
+
+            const imagesDiv = document.getElementById('user-uploaded-images');
+            imagesDiv.innerHTML = ''; // 先清空，防止重复添加
+
+            // 1. 尝试从 localStorage 获取 current_recognition_ids 数组
+            let allRecognitionRecordIds = [];
+            const storedRecordIds = localStorage.getItem('current_recognition_ids');
+            if (storedRecordIds) {
+                try {
+                    allRecognitionRecordIds = JSON.parse(storedRecordIds);
+                    console.log('从localStorage读取的recognition_record_ids数组:', allRecognitionRecordIds);
+                } catch (e) {
+                    console.error('解析localStorage中的recognition_record_ids失败:', e);
+                }
+            }
+
+            // 如果 localStorage 中没有，可以尝试从 URL 参数获取 (作为备选或补充)
+            const urlParamsForRecords = new URLSearchParams(window.location.search); // Re-declaring to avoid conflict with outer scope urlParams
+            const recordIdsFromUrl = urlParamsForRecords.get('record_ids'); 
+            if (recordIdsFromUrl && (!allRecognitionRecordIds || allRecognitionRecordIds.length === 0)) {
+                allRecognitionRecordIds = recordIdsFromUrl.split(',').map(id => id.trim()).filter(id => id);
+                console.log('从URL参数读取的recognition_record_ids数组:', allRecognitionRecordIds);
+            }
+            
+            // 如果还是没有有效的 recognition_record_id, 可以尝试原来的 'last_recognition_record_id' 作为兜底
+            if ((!allRecognitionRecordIds || allRecognitionRecordIds.length === 0)) {
+                const lastRecognitionRecordId = localStorage.getItem('last_recognition_record_id');
+                if (lastRecognitionRecordId) {
+                    allRecognitionRecordIds = [lastRecognitionRecordId]; 
+                    console.log('使用localStorage中的last_recognition_record_id作为兜底:', allRecognitionRecordIds);
+            }
+            }
+
+            if (allRecognitionRecordIds && allRecognitionRecordIds.length > 0) {
+                console.log('最终用于获取图片的recognition_record_ids:', allRecognitionRecordIds);
+                const imageFetchPromises = allRecognitionRecordIds.map(recordId => {
+                    return fetch(`/api/recognition-records/${recordId}`)
+                    .then(res => {
+                        if (!res.ok) {
+                                console.error(`获取识别记录 ${recordId} 失败: ${res.status} ${res.statusText}`);
+                                return null; 
+                        }
+                        return res.json();
+                    })
+                    .then(data => {
+                            if (data && data.success && data.record) {
+                                let imagePathsInternal = [];
+                                // 首先检查最具体的路径 data.record.recognition_info.image_path
+                                if (data.record.recognition_info && data.record.recognition_info.image_path) {
+                                    imagePathsInternal = [data.record.recognition_info.image_path];
+                                } 
+                                // 然后检查之前已有的条件作为备选
+                                else if (Array.isArray(data.record.image_paths)) {
+                                    imagePathsInternal = data.record.image_paths;
+                                } else if (data.record.image_path) { // 检查 record.image_path
+                                    imagePathsInternal = [data.record.image_path]; 
+                                } else if (data.record.images) { // 检查 record.images
+                                    imagePathsInternal = Array.isArray(data.record.images) ? data.record.images : [data.record.images];
+                            }
+                                return imagePathsInternal.filter(p => p); // Filter out null/empty paths
+                            } else {
+                                console.error(`API返回识别记录 ${recordId} 数据格式不正确或失败:`, data);
+                                return []; // Return empty array on failure to avoid breaking Promise.allSettled logic
+                            }
+                        })
+                        .catch(err => {
+                            console.error(`获取识别记录 ${recordId} 出错:`, err);
+                            return []; // Return empty array on error
+                        });
+                });
+
+                Promise.allSettled(imageFetchPromises)
+                    .then(results => {
+                        const allImagePaths = new Set(); 
+                        results.forEach(result => {
+                            if (result.status === 'fulfilled' && result.value && Array.isArray(result.value)) {
+                                result.value.forEach(path => allImagePaths.add(path));
+                            }
+                        });
+
+                        if (allImagePaths.size > 0) {
+                            imagesDiv.innerHTML = ''; // Clear previous placeholders/errors
+                            console.log('所有识别会话的图片路径 (去重后):', Array.from(allImagePaths));
+                            Array.from(allImagePaths).forEach(url => {
+                                if (url) { 
+                                const img = document.createElement('img');
+                                img.src = url;
+                                img.alt = '用户上传图片';
+                                img.className = "w-32 h-24 object-contain cursor-pointer rounded shadow solution-card";
+                                img.onclick = () => showImageModal(url);
+                                img.onerror = () => {
+                                    console.error('图片加载失败:', url);
+                                    img.alt = "图片加载失败";
+                                    img.style.border = "1px dashed red";
+                                };
+                                imagesDiv.appendChild(img);
+                                }
+                            });
+                    } else {
+                            imagesDiv.innerHTML = '<p class="text-gray-500">没有找到与本次识别相关的图片</p>';
+                            console.warn('未从任何识别记录中获取到有效的图片路径');
+                        }
+                    });
+
+                } else {
+                console.warn('没有找到有效的 recognition_record_id (无论是数组还是单个ID)，尝试获取最近上传的图片作为后备...');
+                fetch('/api/recent-images')
+                    .then(res => res.json())
+                    .then(data => {
+                        imagesDiv.innerHTML = ''; // Clear
+                        if (data.success && data.images && data.images.length > 0) {
+                            data.images.forEach(imgData => {
+                                if(imgData.file_path){
+                                const imgEl = document.createElement('img');
+                                    imgEl.src = imgData.file_path;
+                                    imgEl.alt = '最近上传图片 (后备)';
+                                imgEl.className = "w-32 h-24 object-contain cursor-pointer rounded shadow solution-card";
+                                    imgEl.onclick = () => showImageModal(imgData.file_path);
+                                imgEl.onerror = () => {
+                                        console.error('后备图片加载失败:', imgData.file_path);
+                                    imgEl.alt = "图片加载失败";
+                                    imgEl.style.border = "1px dashed red";
+                                };
+                                imagesDiv.appendChild(imgEl);
+                                }
+                            });
+                            if(imagesDiv.childElementCount === 0){ // If all recent images lacked file_path
+                                imagesDiv.innerHTML = '<p class="text-gray-500">没有可显示的最近上传图片。</p>';
+                            }
+                        } else {
+                            imagesDiv.innerHTML = '<p class="text-gray-500">没有找到识别图片，请先进行识别</p>';
+                        }
+                    })
+                    .catch(err => {
+                        console.error('获取最近图片出错 (后备):', err);
+                        imagesDiv.innerHTML = `<p class="text-gray-500">无法显示示例图片：${err.message}</p>`;
+                    });
+            }
+        });
+                
+        // 图片放大预览函数，彻底修复多次点击切换图片问题
+        function showImageModal(url) {
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            // 先清空src，强制刷新
+            modalImage.src = '';
+            // 加上时间戳防止缓存
+                setTimeout(() => {
+                modalImage.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+                modal.classList.remove('hidden');
+            }, 30);
+        }
+        // 关闭模态框
+        function closeImageViewer() {
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+                    modal.classList.add('hidden');
+            modalImage.src = '';
+        }
+        // 绑定关闭事件
+        document.addEventListener('DOMContentLoaded', function() {
+            const closeModalButton = document.getElementById('closeModal');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            if (closeModalButton) closeModalButton.onclick = closeImageViewer;
+            if (modalBackdrop) modalBackdrop.onclick = closeImageViewer;
+        });
+        
+        // 控制调试信息面板的显示和隐藏
+        function toggleDebugInfo(debugInfoId) {
+            const debugPanel = document.getElementById(debugInfoId);
+            if (debugPanel) {
+                debugPanel.classList.toggle('hidden');
+            }
+        }
+        
+        // 刷新图纸图片
+        function refreshBlueprintImage(solutionId, currentUrl) {
+            console.log(`尝试刷新方案 ${solutionId} 的图纸`);
+            
+            if (!solutionId) {
+                console.error('刷新图纸失败：无效的方案ID');
+                alert('刷新失败：无效的方案ID');
+                return;
+            }
+            
+            // 先尝试从API获取最新的blueprint_url
+            fetch(`/api/solution_details/${solutionId}`)
+                .then(response => {
+                    console.log(`刷新图纸：获取方案 ${solutionId} 详情的响应状态:`, response.status);
+                    if (!response.ok) throw new Error(`服务器返回状态码 ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log(`刷新图纸：获取到方案 ${solutionId} 的详细数据:`, data);
+                    
+                    if (data.success && data.solution) {
+                        const blueprintUrl = data.solution.blueprint_url;
+                        
+                        // 找到相关的图片元素并更新
+                        const blueprintImg = document.querySelector(`#blueprint-img-${solutionId}`);
+                        if (blueprintImg) {
+                            // 如果API返回的URL与当前URL不同，则更新图片
+                            if (blueprintUrl && blueprintUrl !== currentUrl) {
+                                console.log(`刷新图纸：更新图片URL从 ${currentUrl} 到 ${blueprintUrl}`);
+                                blueprintImg.src = blueprintUrl;
+                                blueprintImg.setAttribute('data-img-src', blueprintUrl);
+                                
+                                // 更新调试面板中的URL信息
+                                const debugPanel = document.querySelector(`#debug-info-${solutionId} span`);
+                                if (debugPanel) {
+                                    debugPanel.textContent = blueprintUrl;
+                                }
+                                
+                                // 更新图纸说明文字
+                                const blueprintText = document.querySelector(`#blueprint-text-${solutionId}`);
+                                if (blueprintText) {
+                                    blueprintText.textContent = '图纸';
+                                }
+                                
+                                alert('图纸已刷新！');
+                            } else if (blueprintUrl === currentUrl) {
+                                // URL相同，尝试强制刷新图片
+                                console.log('刷新图纸：URL未变化，尝试强制刷新');
+                                const timestamp = new Date().getTime();
+                                const refreshedUrl = blueprintUrl.includes('?') 
+                                    ? `${blueprintUrl}&_t=${timestamp}` 
+                                    : `${blueprintUrl}?_t=${timestamp}`;
+                                    
+                                blueprintImg.src = refreshedUrl;
+                                blueprintImg.setAttribute('data-img-src', blueprintUrl); // 保持原始URL作为数据属性
+                                
+                                alert('图片已强制刷新！');
+                            } else if (!blueprintUrl) {
+                                console.log('刷新图纸：API返回的方案数据中没有blueprint_url');
+                                alert('无法刷新：API返回的方案数据中没有图纸URL');
+                            }
+                        } else {
+                            console.error(`刷新图纸：未找到图片元素 #blueprint-img-${solutionId}`);
+                            alert('刷新失败：未找到图片元素');
+                        }
+                    } else {
+                        console.error('刷新图纸：API返回错误', data.error || '未知错误');
+                        alert('刷新失败：' + (data.error || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    console.error('刷新图纸出错:', error);
+                    alert('刷新图纸时发生错误: ' + error.message);
+                });
+        }
+
+        // 动态渲染已选方案效果图和图纸
+        document.addEventListener('DOMContentLoaded', async function() {
+            const SELECTION_STORAGE_KEY = 'layoutSelections';
+            const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+            const solutionIds = Object.values(selections);
+            if (solutionIds.length === 0) return;
+
+            // 批量获取方案详情
+            async function fetchSolutionDetails(solutionIds) {
+                const response = await fetch('/api/solution-details-batch', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ solution_ids: solutionIds })
+                });
+                const data = await response.json();
+                if (data.success) {
+                    return Object.values(data.details);
+                } else {
+                    throw new Error(data.error || '获取方案详情失败');
+                }
+            }
+
+            // 渲染效果图和图纸
+            function renderImagesAndBlueprints(solutions) {
+                // 效果图 - 使用3D视图
+                const imagesContainer = document.getElementById('selected-solutions-images');
+                imagesContainer.innerHTML = '';
+                solutions.forEach((solution, index) => {
+                    // 创建3D视图容器
+                    const viewerDiv = document.createElement('div');
+                    viewerDiv.className = "relative rounded-lg overflow-hidden shadow-md hover:shadow-lg transition duration-300 group mb-4";
+
+                    const viewerContainer = document.createElement('div');
+                    viewerContainer.id = `3d-viewer-cart-${solution.id || index}`;
+                    viewerContainer.className = "model-viewer-container";
+                    viewerContainer.setAttribute('data-model-url', solution.model_url || '');
+                    viewerContainer.setAttribute('data-render-image-url', solution.render_image_url || '');
+
+                    // 添加控制按钮
+                    const controlsDiv = document.createElement('div');
+                    controlsDiv.className = "model-controls";
+                    controlsDiv.innerHTML = `
+                        <button class="px-2 py-1 bg-blue-600/80 hover:bg-blue-700 text-white rounded-lg transition duration-300 backdrop-blur-sm text-xs rotate-view-btn"
+                                data-viewer-id="3d-viewer-cart-${solution.id || index}">
+                            <i class="fas fa-sync-alt mr-1"></i>旋转视图
+                        </button>
+                    `;
+
+                    viewerDiv.appendChild(viewerContainer);
+                    viewerDiv.appendChild(controlsDiv);
+                    imagesContainer.appendChild(viewerDiv);
+                });
+
+                // 图纸
+                const blueprintsContainer = document.getElementById('selected-solutions-blueprints');
+                blueprintsContainer.innerHTML = '';
+                solutions.forEach(solution => {
+                    if (!solution.blueprint_url) return; // 跳过无图纸的方案
+                    const bpDiv = document.createElement('div');
+                    bpDiv.className = "rounded overflow-hidden shadow solution-card";
+                    const img = document.createElement('img');
+                    img.src = solution.blueprint_url;
+                    img.alt = (solution.title ? solution.title : '') + ' 图纸';
+                    img.className = "w-32 h-24 object-contain cursor-pointer";
+                    img.onclick = () => showImageModal(solution.blueprint_url);
+                    img.onerror = function() {
+                        alert('图纸图片加载失败: ' + solution.blueprint_url);
+                    };
+                    bpDiv.appendChild(img);
+                    const titleDiv = document.createElement('div');
+                    titleDiv.className = "mt-1 text-center text-gray-500 text-xs";
+                    titleDiv.textContent = solution.title;
+                    bpDiv.appendChild(titleDiv);
+                    blueprintsContainer.appendChild(bpDiv);
+                });
+            }
+
+            try {
+                const solutions = await fetchSolutionDetails(solutionIds);
+                renderImagesAndBlueprints(solutions);
+
+                // 初始化3D视图
+                setTimeout(() => {
+                    init3DViewers();
+                }, 100); // 给DOM一点时间渲染
+            } catch (err) {
+                alert('加载方案详情失败: ' + err.message);
+            }
+        });
+
+        // 兼容遗留代码，防止 openImageViewer 未定义报错
+        window.openImageViewer = showImageModal;
+    </script>
+</body>
+</html> 

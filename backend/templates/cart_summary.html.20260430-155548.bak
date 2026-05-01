@@ -1,0 +1,1406 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>璁㈠崟纭 - 鏅鸿兘瀹跺眳瀹氬埗</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- 娣诲姞Three.js?-->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+        .solution-card {
+            transition: all 0.3s ease;
+        }
+        .solution-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .cart-item {
+            transition: all 0.3s ease;
+        }
+        .cart-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 3D瑙嗗浘瀹瑰櫒鏍峰紡 */
+        .model-viewer-container {
+            width: 100%;
+            height: 300px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.5rem;
+            background-color: #f0f0f0;
+            cursor: zoom-in;
+        }
+
+        .model-viewer-container canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .model-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 10;
+        }
+
+        /* 3D瑙嗗浘妯℃鏍峰紡 */
+        #modelViewerModal {
+            transition: opacity 0.3s ease;
+        }
+
+        /* 寮哄埗灏嗘ā鎬佹缃簬椤跺眰 */
+        .force-on-top {
+            z-index: 9999 !important;
+        }
+
+        /* 3D瑙嗗浘妯℃鏍峰紡 */
+        #modelViewerModal {
+            transition: opacity 0.3s ease;
+        }
+
+        /* 寮哄埗灏嗘ā鎬佹缃簬椤跺眰 */
+        .force-on-top {
+            z-index: 9999 !important;
+        }
+
+        /* 鍔犺浇鎸囩ず鍣ㄦ牱?*/
+        .loading-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- 鏂板锛氬鑸寜?-->
+    <div class="fixed top-6 left-6 z-50 flex space-x-4">
+        <button onclick="history.back()" class="bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+            </svg>
+            杩斿洖
+        </button>
+        <a href="/" class="bg-blue-500 hover:bg-blue-600 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+            </svg>
+            杩斿洖棣栭〉
+        </a>
+    </div>
+    
+    <div class="container mx-auto px-4 py-8 mt-24">
+        <div class="flex flex-row gap-8">
+            <!-- 宸︿晶锛氭晥鏋滃浘绾靛悜鎺掑垪 -->
+            <div class="w-2/5 flex flex-col gap-4">
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">宸叉柟?D鏁堟灉?/h2>
+                    <div id="selected-solutions-images" class="flex flex-col gap-2"></div>
+                    </div>
+                </div>
+            <!-- 鍙充晶锛氬浘绾告í鍚戞帓鍒楀拰璐墿杞﹀唴?-->
+            <div class="w-3/5 flex flex-col gap-2">
+                <div> <!-- New wrapper -->
+                    <!-- 鍙充笂锛氬浘绾告í鍚戞帓?-->
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">宸叉柟妗堟晥?/h2>
+                        <div id="selected-solutions-blueprints" class="flex flex-row gap-4">
+                            <!-- 鍥剧焊灏嗚繃JS鍔ㄦ坊鍔狅紝姣忎釜鏂规鐨刡lueprint_url -->
+                        </div>
+                    </div>
+                    <!-- 鏂板锛氱敤鎴蜂笂浼犲浘鐗囨ā?-->
+                    <div class="bg-white rounded-lg shadow-md p-6 mt-2">
+                        <h2 class="text-2xl font-bold mb-6 text-gray-800">鏈璇嗗埆涓婁紶鐨勫師濮嬪浘?/h2>
+                        <div id="user-uploaded-images" class="flex flex-row gap-4"></div>
+                    </div>
+                </div> <!-- End of new wrapper -->
+                <!-- 璐墿杞﹀唴?-->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-2xl font-bold mb-6 text-gray-800">璐墿?/h2>
+                    <div id="cart-items" class="space-y-4">
+                        <!-- 璐墿杞﹀唴瀹瑰皢閫氳繃JavaScript鍔ㄦ坊?-->
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- 鏂板锛氳鍖哄煙 -->
+        <div class="mt-8 bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800">璁㈠崟鎬昏</h2>
+            <div class="space-y-3">
+                <div class="flex justify-between text-lg">
+                    <span class="text-gray-600">鏂规鎬讳环:</span>
+                    <span id="solutions-total-price" class="font-semibold text-blue-600">楼0.00</span>
+                </div>
+                <div class="flex justify-between text-lg">
+                    <span class="text-gray-600">璐墿杞︿骇鍝佷环:</span>
+                    <span id="cart-total-price" class="font-semibold text-green-600">楼0.00</span>
+                </div>
+                <hr class="my-3 border-gray-300">
+                <div class="flex justify-between text-2xl font-bold">
+                    <span class="text-gray-800">鏈㈢粓璁?</span>
+                    <span id="overall-total-price" class="text-red-600">楼0.00</span>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-end">
+                <button id="confirm-order" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition-colors duration-300 text-lg disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <i class="fas fa-check-circle mr-2"></i>纭璁㈠崟
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 鏂板锛氱敤鎴蜂俊鎭敹闆嗘ā鎬佹 -->
+    <div id="user-info-modal" class="fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-8 max-w-lg w-full">
+            <div id="modal-content-area">
+                <h3 class="text-2xl font-bold mb-6 text-gray-800 text-center">璇峰～鍐欐敹璐т俊?/h3>
+                <form id="user-info-form">
+                    <div class="mb-4">
+                        <label for="modal-name" class="block text-sm font-medium text-gray-700 mb-1">濮撳悕</label>
+                        <input type="text" id="modal-name" name="name" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                    </div>
+                    <div class="mb-4">
+                        <label for="modal-phone" class="block text-sm font-medium text-gray-700 mb-1">鎵嬫満鍙风爜</label>
+                        <input type="tel" id="modal-phone" name="phone" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required pattern="^1[3-9]\d{9}$" title="璇疯緭鍏ユ湁鏁堢殑11浣嶆墜鏈哄彿?>
+                    </div>
+                    <div class="mb-4 grid grid-cols-3 gap-4">
+                        <div>
+                            <label for="modal-province" class="block text-sm font-medium text-gray-700 mb-1">鐪佷唤</label>
+                            <select id="modal-province" name="province" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">璇锋嫨鐪佷唤</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="modal-city" class="block text-sm font-medium text-gray-700 mb-1">鍩庡競</label>
+                            <select id="modal-city" name="city" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">璇锋嫨鍩庡競</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="modal-district" class="block text-sm font-medium text-gray-700 mb-1">??/label>
+                            <select id="modal-district" name="district" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">璇锋嫨??/option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-6">
+                        <label for="modal-address-detail" class="block text-sm font-medium text-gray-700 mb-1">璇︾粏鍦板潃</label>
+                        <textarea id="modal-address-detail" name="detail" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" required></textarea>
+                    </div>
+                    <div class="flex justify-end space-x-4">
+                        <button type="button" id="modal-close-btn" class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400 transition">鍏抽棴</button>
+                        <button type="submit" id="modal-submit-btn" class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition">鎻愪氦璁㈠崟</button>
+                </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <!-- 缁撴潫锛氱敤鎴蜂俊鎭敹闆嗘ā鎬佹 -->
+
+    <!-- 鍥剧墖鏌ョ湅妯℃ -->
+    <div id="imageViewerModal" class="fixed inset-0 z-50 flex items-center justify-center hidden">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="modal-backdrop"></div>
+        <div class="relative z-10 max-w-[80vw] w-full max-h-[80vh] flex flex-col items-center">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-center h-full w-full relative">
+                <!-- 鍔犺浇鎸囩ず?-->
+                <div id="imageLoadingIndicator" class="absolute inset-0 flex items-center justify-center bg-transparent z-10 hidden">
+                    <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <img src="" alt="澶у浘棰勮" id="modal-image" style="max-height: 70vh; max-width: 70vw; width: auto; height: auto;" class="object-contain rounded-lg shadow-2xl transition-all duration-300 transform scale-100">
+            </div>
+        </div>
+    </div>
+
+    <!-- 3D妯″瀷鏌ョ湅妯℃ -->
+    <div id="modelViewerModal" class="fixed inset-0 flex items-center justify-center hidden force-on-top">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="model-modal-backdrop"></div>
+        <div class="relative z-10 w-screen h-screen flex flex-col items-center p-4">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModelModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="modal-model-container" class="w-full h-full bg-gray-200 rounded-lg shadow-2xl">
+                <!-- 3D娓叉煋鍣ㄥ皢琚Щ鍔ㄥ埌杩欓噷 -->
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/cityData.js') }}"></script>
+    <script>
+        // 瀛樺偍鎵?D鏌ョ湅鍣ㄥ疄渚嬬殑瀵硅薄
+        const modelViewers = {};
+
+        // 鍒濆鍖栨墍?D瑙嗗浘
+        function initialize3DViewers() {
+            // 鏌ユ壘鎵?D瑙嗗浘瀹瑰櫒
+            const containers = document.querySelectorAll('[id^="3d-viewer-"]');
+            console.log(`鎵惧埌${containers.length}?D瑙嗗浘瀹瑰櫒`);
+
+            containers.forEach(container => {
+                const viewerId = container.id;
+                const solutionId = viewerId.split('-').pop();
+                const modelUrl = container.getAttribute('data-model-url');
+                const fallbackImageUrl = container.getAttribute('data-render-image-url');
+
+                console.log(`鍒濆?D瑙嗗浘: ${viewerId}, 妯″瀷URL: ${modelUrl}, 鍥炲浘鐗嘦RL: ${fallbackImageUrl}`);
+
+                // 濡傛灉?D妯″瀷URL锛屽垵濮嬪寲3D瑙嗗浘
+                if (modelUrl && modelUrl.trim() !== '') {
+                    try {
+                        // 鍒涘缓Three.js鏌ョ湅?                        console.log(`灏濊瘯鍔犺浇3D妯″瀷: ${modelUrl}`);
+                        initThreeJsViewer(container, modelUrl, solutionId);
+                    } catch (error) {
+                        console.error(`鍒濆?D瑙嗗浘澶辫触: ${error.message}`);
+                        // 濡傛灉鍒濆鍖栧け璐ワ紝鍥炲埌闈欐€佸浘?                        fallbackToImage(container, fallbackImageUrl);
+                    }
+                } else {
+                    console.log(`娌℃湁3D妯″瀷URL锛屽洖閫㈠埌闈欐€佸浘? ${fallbackImageUrl}`);
+                    // 濡傛灉娌℃湁3D妯″瀷锛屽洖閫㈠埌闈欐€佸浘?                    fallbackToImage(container, fallbackImageUrl);
+                }
+            });
+        }
+
+        // Three.js鍒濆鍖栧嚱?        function initThreeJsViewer(container, modelUrl, solutionId) {
+            console.log(`寮㈠鍒濆鍖朤hree.js鏌ョ湅? ${container.id}, 妯″瀷: ${modelUrl}`);
+
+            // 鍒涘缓鍦烘櫙
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+
+            // 鍒涘缓鐩告満
+            const camera = new THREE.PerspectiveCamera(
+                75, container.clientWidth / container.clientHeight, 0.1, 1000
+            );
+
+            // 鍒涘缓娓叉煋?            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // 娓呯┖瀹瑰櫒骞舵坊鍔犳覆鏌撳櫒
+            while (container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+            container.appendChild(renderer.domElement);
+
+            // 娣诲姞鍔犺浇鎸囩ず?            const loadingIndicator = document.createElement('div');
+            loadingIndicator.className = 'loading-indicator';
+            loadingIndicator.innerHTML = '<div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>';
+            container.appendChild(loadingIndicator);
+
+            // 鍒涘缓鎺у埗?            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.25;
+            controls.enableZoom = true;
+
+            // 娣诲姞鍏夋簮锛堜笌鏂规閫夋嫨椤甸潰淇濇寔涓㈣嚧锛?
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+
+            // 鍔犺浇3D妯″瀷
+            const loader = new THREE.GLTFLoader();
+            loader.load(
+                modelUrl,
+                function(gltf) {
+                    console.log('3D妯″瀷鍔犺浇鎴愬姛');
+
+                    // 移除加载指示器
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+
+                    const model = gltf.scene;
+                    scene.add(model);
+
+                    // 璁＄畻妯″瀷杈圭晫妗嗗苟璋冩暣鐩告満浣嶇疆
+                    const box = new THREE.Box3().setFromObject(model);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = camera.fov * (Math.PI / 180);
+                    let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+
+                    camera.position.set(center.x, center.y, center.z + cameraZ * 1.5);
+                    camera.lookAt(center);
+                    controls.target.copy(center);
+
+                    // 娣诲姞棰濆鐨勫厜鐓т互澧炲己鏁堟灉锛堜笌鏂规閫夋嫨椤甸潰淇濇寔涓㈣嚧锛?
+                    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+                    hemiLight.position.set(0, 200, 0);
+                    scene.add(hemiLight);
+
+                    // 娣诲姞鑱氬厜鐏互澧炲己缁嗚妭
+                    const spotLight = new THREE.SpotLight(0xffffff, 0.8);
+                    spotLight.position.set(100, 200, 100);
+                    spotLight.castShadow = true;
+                    scene.add(spotLight);
+
+                    console.log('Model added to scene and positioned');
+                },
+                function(xhr) {
+                    // 鍔犺浇杩涘害
+                    const percent = (xhr.loaded / xhr.total) * 100;
+                    console.log(`妯″瀷鍔犺浇杩涘害: ${percent.toFixed(2)}%`);
+                },
+                function(error) {
+                    console.error('鍔犺浇3D妯″瀷澶辫触:', error);
+                    // 加载失败时回退到静态图
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+                    const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            );
+
+            // 娓叉煋寰幆
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // 瀛樺偍鏌ョ湅鍣ㄥ疄?            modelViewers[solutionId] = {
+                scene: scene,
+                camera: camera,
+                renderer: renderer,
+                controls: controls,
+                container: container,
+                handleResize: function(width, height) {
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(width, height);
+                }
+            };
+            // 添加点击事件以支持放大查看
+            container.addEventListener('click', function(e) {
+                // 确保点击的不是控制按钮
+                if (!e.target.closest('.model-controls')) {
+                // 纭繚鐐瑰嚮鐨勪笉鏄帶鍒舵寜?                if (!e.target.closest('.model-controls')) {
+                    console.log(`鐐瑰嚮3D瑙嗗浘瀹瑰櫒锛屾墦寮㈠叏灞忔煡鐪? ${solutionId}`);
+                    openModelViewer(solutionId);
+                }
+            });
+
+            // 娣诲姞榧犳爣鎮仠鏁堟灉
+            container.style.cursor = 'zoom-in';
+
+            // 澶勭悊绐楀彛澶у皬鍙樺寲
+            const resizeObserver = new ResizeObserver(entries => {
+                for (let entry of entries) {
+                    const { width, height } = entry.contentRect;
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(width, height);
+                }
+            });
+            resizeObserver.observe(container);
+        }
+
+        // 鍥炲埌闈欐€佸浘?        function fallbackToImage(container, imageUrl) {
+            console.log(`鍥炲埌闈欐€佸浘? ${imageUrl}`);
+
+            // 娓呯┖瀹瑰櫒
+            while (container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+
+            // 鍒涘缓鍥剧墖鍏冪礌
+            const img = document.createElement('img');
+            img.src = imageUrl || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNFNUU3RUIiLz48cGF0aCBkPSJNODAgOTRMNTIgMTQySDEzOEwxMjQgMTE4TDEwOSAxMzFMODAgOTRaIiBmaWxsPSIjOTRBM0IzIi8+PGNpcmNsZSBjeD0iMTQwIiBjeT0iNjAiIHI9IjEwIiBmaWxsPSIjOTRBM0IzIi8+PHRleHQgeD0iMTAwIiB5PSIxNjUiIGZvbnQtZmFtaWx5PSJzYW5zLXNlcmlmIiBmb250LXNpemU9IjE0IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmaWxsPSIjNjQ3NDhCIj7mlbDmja7liqjmgIE8L3RleHQ+PC9zdmc+';
+            img.alt = '效果图';
+            img.alt = '效果图';
+            img.setAttribute('data-img-src', imageUrl);
+            img.onclick = function() { openImageViewer(this); };
+            // 添加到容器
+            container.appendChild(img);
+            // 娣诲姞鍒板?            container.appendChild(img);
+
+            // 闅愯棌鎺у埗鎸夐挳
+            const controlsElement = container.parentNode.querySelector('.model-controls');
+            if (controlsElement) {
+                controlsElement.style.display = 'none';
+            }
+        }
+
+        // 鎵撳紑3D妯″瀷鏌ョ湅鍣紙鍏ㄥ睆妯″紡?        let currentViewerId = null;
+        let originalParent = null;
+
+        function openModelViewer(solutionId) {
+            console.log(`鎵撳紑3D妯″瀷鏌ョ湅? ${solutionId}`);
+
+            const viewerId = `3d-viewer-cart-${solutionId}`;
+            const viewerInstance = modelViewers[solutionId];
+
+            if (!viewerInstance) {
+                // 回退到静态图片查看
+                const container = document.getElementById(viewerId);
+                // 鍥炲埌闈欐€佸浘鐗囨煡?                const container = document.getElementById(viewerId);
+                if (container) {
+                    const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                    if (fallbackImageUrl) {
+                        const img = document.createElement('img');
+                        img.setAttribute('data-img-src', fallbackImageUrl);
+                        openImageViewer(img);
+                    }
+                }
+                return;
+            }
+
+            currentViewerId = viewerId;
+            const modal = document.getElementById('modelViewerModal');
+            const modalContainer = document.getElementById('modal-model-container');
+            originalParent = document.getElementById(viewerId);
+
+            // 灏嗘覆鏌撳櫒鐨刢anvas绉诲姩鍒版ā鎬佹
+            modalContainer.appendChild(viewerInstance.renderer.domElement);
+
+            // 鏄剧ず妯℃
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // 寮哄埗璋冩暣娓叉煋鍣ㄥぇ灏忎互閫傚簲鏂板?            // 闇㈣寤惰繜涓€甯т互纭繚瀹瑰櫒灏哄宸叉洿?            requestAnimationFrame(() => {
+                viewerInstance.handleResize(modalContainer.clientWidth, modalContainer.clientHeight);
+            });
+        }
+            console.log('Closing 3D model viewer');
+        // 鍏抽棴3D妯″瀷鏌ョ湅?        function closeModelViewer() {
+            console.log('Closing 3D model viewer');
+                console.log('No active 3D viewer to close');
+            if (!currentViewerId || !originalParent) {
+                console.log('No active 3D viewer to close');
+                return;
+            }
+
+            const modal = document.getElementById('modelViewerModal');
+            const modalContainer = document.getElementById('modal-model-container');
+            const viewerInstance = modelViewers[currentViewerId.split('-').pop()];
+
+            if (viewerInstance && originalParent) {
+                // 灏嗘覆鏌撳櫒鐨刢anvas绉诲洖鍘熷瀹瑰櫒
+                originalParent.appendChild(viewerInstance.renderer.domElement);
+
+                // 璋冩暣娓叉煋鍣ㄥぇ灏忎互閫傚簲鍘熷瀹瑰櫒
+                requestAnimationFrame(() => {
+                    viewerInstance.handleResize(originalParent.clientWidth, originalParent.clientHeight);
+                });
+            }
+
+            // 闅愯棌妯℃
+            modal.classList.add('hidden');
+            document.body.style.overflow = '';
+
+            // 閲嶇疆鐘?            currentViewerId = null;
+            originalParent = null;
+        }
+
+        // 鏃嬭浆瑙嗗浘鍑芥暟
+        function rotateView(solutionId) {
+            console.log(`鏃嬭浆瑙嗗浘: ${solutionId}`);
+            const viewer = modelViewers[solutionId];
+            if (viewer && viewer.controls) {
+                // 鑷姩鏃嬭浆鐩告満
+                const controls = viewer.controls;
+                const currentAzimuth = controls.getAzimuthalAngle();
+                const targetAzimuth = currentAzimuth + Math.PI / 4; // 鏃嬭浆45?
+                // 骞虫粦鏃嬭浆鍔ㄧ敾
+                const duration = 1000; // 1 second
+                const startTime = Date.now();
+                const duration = 1000; // 1?                const startTime = Date.now();
+
+                function animateRotation() {
+                    const elapsed = Date.now() - startTime;
+                    const progress = Math.min(elapsed / duration, 1);
+                    const easeProgress = 1 - Math.pow(1 - progress, 3); // easeOut cubic
+
+                    const currentAngle = startAzimuth + (targetAzimuth - startAzimuth) * easeProgress;
+                    controls.setAzimuthalAngle(currentAngle);
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animateRotation);
+                    }
+                }
+
+                animateRotation();
+            }
+        }
+
+        // 鍒濆鍖栨墍?D瑙嗗浘
+        function init3DViewers() {
+            console.log('寮㈠鍒濆鍖栬喘鐗╄溅椤甸潰鐨?D瑙嗗浘');
+
+            // 鏌ユ壘鎵?D瑙嗗浘瀹瑰櫒
+            const containers = document.querySelectorAll('.model-viewer-container');
+            console.log(`鎵惧埌 ${containers.length} ?D瑙嗗浘瀹瑰櫒`);
+
+            containers.forEach(container => {
+                const viewerId = container.id;
+                const solutionId = viewerId.split('-').pop();
+                const modelUrl = container.getAttribute('data-model-url');
+                const fallbackImageUrl = container.getAttribute('data-render-image-url');
+
+                console.log(`鍒濆?D瑙嗗浘: ${viewerId}, 妯″瀷URL: ${modelUrl}, 鍥炲浘鐗嘦RL: ${fallbackImageUrl}`);
+
+                // 濡傛灉?D妯″瀷URL锛屽垵濮嬪寲3D瑙嗗浘
+                if (modelUrl && modelUrl.trim() !== '') {
+                    try {
+                        // 鍒涘缓Three.js鏌ョ湅?                        console.log(`灏濊瘯鍔犺浇3D妯″瀷: ${modelUrl}`);
+                        initThreeJsViewer(container, modelUrl, solutionId);
+                    } catch (error) {
+                        console.error(`鍒濆?D瑙嗗浘澶辫触: ${error.message}`);
+                        // 濡傛灉鍒濆鍖栧け璐ワ紝鍥炲埌闈欐€佸浘?                        fallbackToImage(container, fallbackImageUrl);
+                    }
+                } else {
+                    console.log(`娌℃湁3D妯″瀷URL锛屽洖閫㈠埌闈欐€佸浘? ${fallbackImageUrl}`);
+                    // 濡傛灉娌℃湁3D妯″瀷锛屽洖閫㈠埌闈欐€佸浘?                    fallbackToImage(container, fallbackImageUrl);
+                }
+            });
+        }
+
+        // URL楠岃瘉鍑芥暟
+        function validateImageUrl(url) {
+                console.log('Blueprint URL is invalid:', url);
+            if (!url || typeof url !== 'string' || url.trim() === '') {
+                console.log('Blueprint URL is invalid:', url);
+                return false;
+            }
+            
+                console.log('Blueprint URL format is invalid:', url);
+            if (!url.startsWith('http') && !url.startsWith('/')) {
+                console.log('Blueprint URL format is invalid:', url);
+                return false;
+            }
+            
+            // 妫㈡煡URL鏄惁浠ュ父瑙佸浘鐗囨墿灞曞悕缁撳熬
+            const imageExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.svg', '.webp', '.bmp'];
+                console.log('Blueprint URL may not be an image:', url);
+            if (!hasImageExtension) {
+                console.log('Blueprint URL may not be an image:', url);
+                // 杩欓噷涓嶈繑鍥瀎alse锛屽洜涓烘湁浜沀RL鍙兘娌℃湁鏂囦欢鎵╁睍鍚嶄絾浠嶆槸鏈夋晥鐨勫浘?            }
+            
+            return true;
+        }
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // 鍒濆鍖栧浘鐗囨煡鐪嬪櫒
+            const modal = document.getElementById('imageViewerModal');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const closeModalButton = document.getElementById('closeModal');
+            
+            if (closeModalButton) {
+                closeModalButton.addEventListener('click', closeImageViewer);
+            }
+            
+            if (modalBackdrop) {
+                modalBackdrop.addEventListener('click', closeImageViewer);
+            }
+            
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+                    closeImageViewer();
+                }
+            });
+
+            // 鍒濆?D妯″瀷鏌ョ湅鍣ㄤ簨浠剁洃鍚櫒
+            const modelModal = document.getElementById('modelViewerModal');
+            const modelModalBackdrop = document.getElementById('model-modal-backdrop');
+            const closeModelModalButton = document.getElementById('closeModelModal');
+
+            if (closeModelModalButton) {
+                closeModelModalButton.addEventListener('click', closeModelViewer);
+            }
+
+            if (modelModalBackdrop) {
+                modelModalBackdrop.addEventListener('click', closeModelViewer);
+            }
+
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && modelModal && !modelModal.classList.contains('hidden')) {
+                    closeModelViewer();
+                }
+            });
+            
+            // 鐩戝惉鍔ㄥ垱寤虹殑鍥剧墖鍏冪礌
+            document.addEventListener('click', function(e) {
+                if (e.target && e.target.classList.contains('image-zoomable')) {
+                    e.preventDefault();
+                    openImageViewer(e.target);
+                }
+
+                // 澶勭悊鏃嬭浆瑙嗗浘鎸夐挳鐐瑰嚮
+                if (e.target && e.target.classList.contains('rotate-view-btn')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const viewerId = e.target.getAttribute('data-viewer-id');
+                    const solutionId = viewerId.split('-').pop();
+                    rotateView(solutionId);
+                }
+            });
+            
+            // 鑾峰彇URL涓殑鏂规ID
+            const urlParams = new URLSearchParams(window.location.search);
+            let solutionIds = urlParams.getAll('solution_ids');
+            if (solutionIds.length === 0) {
+                try {
+                    const cachedSolutions = JSON.parse(localStorage.getItem('selectedSolutions') || '[]');
+                    if (Array.isArray(cachedSolutions) && cachedSolutions.length > 0) {
+                        solutionIds = cachedSolutions.map(String);
+                    } else {
+                        const storedSelections = JSON.parse(localStorage.getItem('layoutSelections') || '{}');
+                        solutionIds = Object.values(storedSelections).map(String);
+                    }
+                } catch (error) {
+                    console.error('瑙ｆ瀽鏈湴宸叉柟妗堝け?', error);
+                    solutionIds = [];
+                }
+            }
+            solutionIds = [...new Set(solutionIds
+                .map(id => parseInt(id, 10))
+                .filter(id => Number.isInteger(id) && id > 0)
+                .map(String))];
+            
+            // 鑾峰彇鏂规鍒楄〃瀹瑰櫒
+            const solutionsContainer = document.getElementById('selected-solutions-images');
+            // 获取购物车数据
+            const cartData = JSON.parse(localStorage.getItem('productSelections') || '{}');
+            // 鑾峰彇璐墿杞︽暟?            const cartData = JSON.parse(localStorage.getItem('productSelections') || '{}');
+            const cartItemsContainer = document.getElementById('cart-items');
+            // Get references to the new total display elements
+            const solutionsTotalPriceElement = document.getElementById('solutions-total-price');
+            const cartTotalPriceElement = document.getElementById('cart-total-price');
+            const overallTotalPriceElement = document.getElementById('overall-total-price');
+            const confirmOrderButton = document.getElementById('confirm-order');
+            
+            // --- 鏂板锛氳幏鍙栨ā鎬佹鍏冪礌 ---
+            const userInfoModal = document.getElementById('user-info-modal');
+            const userInfoForm = document.getElementById('user-info-form');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+            const modalSubmitBtn = document.getElementById('modal-submit-btn');
+            const modalProvinceSelect = document.getElementById('modal-province');
+            const modalCitySelect = document.getElementById('modal-city');
+            const modalDistrictSelect = document.getElementById('modal-district');
+            const modalNameInput = document.getElementById('modal-name');
+            const modalPhoneInput = document.getElementById('modal-phone');
+            const modalAddressDetailInput = document.getElementById('modal-address-detail');
+            // --- 缁撴潫锛氳幏鍙栨ā鎬佹鍏冪礌 ---
+
+            let solutionsTotalPrice = 0;
+            let cartTotalPrice = 0; 
+            let hasCartItems = false;
+            let hasSolutions = false;
+
+            // Function to update the final total display
+            function updateOverallTotal() {
+                const overallTotal = solutionsTotalPrice + cartTotalPrice;
+                if (solutionsTotalPriceElement) solutionsTotalPriceElement.textContent = `楼${solutionsTotalPrice.toFixed(2)}`;
+                if (cartTotalPriceElement) cartTotalPriceElement.textContent = `楼${cartTotalPrice.toFixed(2)}`;
+                if (overallTotalPriceElement) overallTotalPriceElement.textContent = `楼${overallTotal.toFixed(2)}`;
+                
+                // Enable button only if there are solutions OR cart items
+                if (confirmOrderButton) {
+                    confirmOrderButton.disabled = !(hasSolutions || hasCartItems);
+                    if (confirmOrderButton.disabled) {
+                         confirmOrderButton.classList.add('opacity-50', 'cursor-not-allowed');
+                    } else {
+                         confirmOrderButton.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                }
+            }
+
+            // Fetch and display selected solutions, calculate their total price
+            if (solutionIds.length > 0) {
+                hasSolutions = true;
+                const fetchPromises = solutionIds.map(id => 
+                    fetch(`/api/solution/${id}`)
+                            if (!data.success) throw new Error('方案不存在');
+                        .then(data => {
+                            if (!data.success) throw new Error('方案不存在');
+                            const solution = data.solution;
+                            console.log(`鏂规${id}鐨勬暟?`, solution);
+                            
+                                console.log(方案未返回 blueprint_url，尝试获取详情);
+                            if (!solution.blueprint_url) {
+                                console.log(`鏂规${id}鏈繑鍥瀊lueprint_url瀛楁锛屽皾璇曡幏鍙栬缁嗕俊鎭痐);
+                                // 鍙戦澶栫殑璇锋眰鑾峰彇瀹屾暣鐨勬柟妗堟暟鎹紝鍖呮嫭blueprint_url
+                                fetch(`/api/solution_details/${id}`)
+                                    .then(response => {
+                                        console.log(`鑾峰彇鏂规${id}璇︽儏鐨勫搷搴旂姸?`, response.status);
+                                        return response.json();
+                                    })
+                                    .then(detailData => {
+                                        console.log(`鑾峰彇鍒版柟?{id}鐨勮缁嗘暟?`, detailData);
+                                        if (detailData.success && detailData.solution && detailData.solution.blueprint_url) {
+                                            // 鏇存柊solution瀵硅薄鐨刡lueprint_url瀛楁
+                                            solution.blueprint_url = detailData.solution.blueprint_url;
+                                            console.log(`宸茶幏鍙栨柟?{id}鐨勫浘绾窾RL:`, solution.blueprint_url);
+                                            
+                                            // 楠岃瘉鑾峰彇鍒扮殑URL鏄惁鏈夋晥
+                                            if (!validateImageUrl(solution.blueprint_url)) {
+                                                console.warn(`鏂规${id}鐨勫浘绾窾RL鏃犳晥:`, solution.blueprint_url);
+                                            }
+                                            // 更新图片元素的 src 和 data-img-src 属性
+                                            const blueprintImg = document.querySelector(`#blueprint-img-${solution.id}`);
+                                            // 鏇存柊鍥剧墖鍏冪礌鐨剆rc鍜宒ata-img-src灞?                                            const blueprintImg = document.querySelector(`#blueprint-img-${solution.id}`);
+                                            if (blueprintImg) {
+                                                console.log(`鎵惧埌鍥剧焊鍥剧墖鍏冪礌锛孖D涓篵lueprint-img-${solution.id}`);
+                                                blueprintImg.src = solution.blueprint_url;
+                                                blueprintImg.setAttribute('data-img-src', solution.blueprint_url);
+                                                
+                                                // 鏇存柊鍥剧焊璇存槑鏂囧瓧
+                                                const blueprintText = document.querySelector(`#blueprint-text-${solution.id}`);
+                                                if (blueprintText) {
+                                                    blueprintText.textContent = '鍥剧焊';
+                                                } else {
+                                                    console.warn(`鏈壘鍒板浘绾告枃鏈厓绱狅紝ID涓篵lueprint-text-${solution.id}`);
+                                                }
+                                            } else {
+                                                console.warn(`鏈壘鍒板浘绾稿浘鐗囧厓绱狅紝ID涓篵lueprint-img-${solution.id}`);
+                                            }
+                                        } else {
+                                            console.log(`鏃犳硶鑾峰彇鏂规${id}鐨勫浘绾窾RL锛孉PI鍝嶅簲:`, detailData);
+                                        }
+                                    })
+                                    .catch(err => {
+                                        console.error(`鑾峰彇鏂规${id}璇︾粏淇℃伅鍑洪敊:`, err);
+                                    });
+                            } else {
+                                console.log(`鏂规${id}宸插寘鍚玝lueprint_url:`, solution.blueprint_url);
+                            }
+                            
+                            solutionsTotalPrice += (solution.price || 0); // Accumulate solution price
+                            // Create solution card (existing logic)
+                            const solutionCard = document.createElement('div');
+                            solutionCard.className = 'solution-card bg-gray-50 rounded-lg p-4 shadow';
+                            
+                            solutionCard.innerHTML = `
+                                <h3 class="text-lg font-semibold text-blue-700 mb-3">${solution.name || solution.title || '鏂规 #' + id}</h3>
+                                <div class="flex flex-col gap-4">
+                                    <div class="flex flex-col gap-6">
+                                        <div class="flex flex-col md:flex-row gap-4">
+                                            <div class="flex-1 w-full">
+                                                <h4 class="text-base font-medium text-gray-700 mb-2">鏁堟灉?/h4>
+                                                <!-- 3D瑙嗗浘瀹瑰櫒 -->
+                                                <div class="relative rounded-lg overflow-hidden shadow-md hover:shadow-lg transition duration-300 group">
+                                                    <div id="3d-viewer-${solution.id}" class="model-viewer-container"
+                                                         data-model-url="${solution.models_url || ''}"
+                                                         data-render-image-url="${solution.render_image_url || ''}"
+                                                         onclick="openModelViewer('${solution.id}')">
+                                                        <!-- 3D瑙嗗浘灏嗗湪杩欓噷娓叉煋 -->
+                                                    </div>
+                                                    <div class="model-controls">
+                                                        <button class="px-2 py-1 bg-blue-600/80 hover:bg-blue-700 text-white rounded-lg transition duration-300 backdrop-blur-sm text-xs rotate-view-btn" data-viewer-id="3d-viewer-${solution.id}">
+                                                            <i class="fas fa-sync-alt mr-1"></i>鏃嬭浆瑙嗗浘
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="flex-1 w-full">
+                                                <h4 class="text-base font-medium text-gray-700 mb-2">鍥剧焊</h4>
+                                                <img 
+                                                    id="blueprint-img-${solution.id}"
+                                                    src="${solution.blueprint_url || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNFREYyRjciLz48cGF0aCBkPSJNNDAgNDBIMTYwTTE2MCAxNjBINDBNNDAgNDBWMTYwTTE2MCA0MFYxNjAiIHN0cm9rZT0iIzk0QTNCMyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTYwIDgwSDgwTDEwMCAxMjBMODAgMTQwSDYwIiBzdHJva2U9IiM5NEEzQjMiIHN0cm9rZS13aWR0aD0iMiIvPjxyZWN0IHg9IjExMCIgeT0iNzAiIHdpZHRoPSIzMCIgaGVpZ2h0PSI0MCIgc3Ryb2tlPSIjOTRBM0IzIiBzdHJva2Utd2lkdGg9IjIiLz48dGV4dCB4PSIxMDAiIHk9IjE4MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0QjU1NjMiPuW9ouekujwvdGV4dD48L3N2Zz4='}" 
+                                                    alt="鏂规鍥剧焊" 
+                                                    class="w-full h-auto max-h-80 rounded-lg object-contain border cursor-pointer image-zoomable" 
+                                                    data-img-src="${solution.blueprint_url || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNFREYyRjciLz48cGF0aCBkPSJNNDAgNDBIMTYwTTE2MCAxNjBINDBNNDAgNDBWMTYwTTE2MCA0MFYxNjAiIHN0cm9rZT0iIzk0QTNCMyIgc3Ryb2tlLXdpZHRoPSIyIi8+PHBhdGggZD0iTTYwIDgwSDgwTDEwMCAxMjBMODAgMTQwSDYwIiBzdHJva2U9IiM5NEEzQjMiIHN0cm9rZS13aWR0aD0iMiIvPjxyZWN0IHg9IjExMCIgeT0iNzAiIHdpZHRoPSIzMCIgaGVpZ2h0PSI0MCIgc3Ryb2tlPSIjOTRBM0IzIiBzdHJva2Utd2lkdGg9IjIiLz48dGV4dCB4PSIxMDAiIHk9IjE4MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTQiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0QjU1NjMiPuW9ouekujwvdGV4dD48L3N2Zz4='}"
+                                                    onerror="this.onerror=null; console.log('鍥剧焊鍔犺浇澶辫触:' + this.src); this.src='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNGREVDRUMiLz48cGF0aCBkPSJNODggNjRIODRMODQgMTM2SDg4TDg4IDY0WiIgZmlsbD0iI0ZGNkE2QSIvPjxwYXRoIGQ9Ik0xMTYgNjRIMTEyTDExMiAxMzZIMTE2TDExNiA2NFoiIGZpbGw9IiNGRjZBNkEiLz48cGF0aCBkPSJNMTAwIDEwMEMxMTEuMDQ2IDEwMCAxMjAgOTEuMDQ1NyAxMjAgODBDMTIwIDY4Ljk1NDMgMTExLjA0NiA2MCAxMDAgNjBDODguOTU0MyA2MCA4MCA2OC45NTQzIDgwIDgwQzgwIDkxLjA0NTcgODguOTU0MyAxMDAgMTAwIDEwMFoiIGZpbGw9IiNGRjZBNkEiLz48dGV4dCB4PSIxMDAiIHk9IjE3MCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTYiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiNGRjZBNkEiPuaXoOazleWKoOi9veWbvueJhzwvdGV4dD48L3N2Zz4=';"
+                                                    onclick="openImageViewer(this)"
+                                                />
+                                                <p id="blueprint-text-${solution.id}" class="text-center text-sm text-gray-500 mt-1">鍥剧焊${solution.blueprint_url ? '' : '(鏆傛棤)'}</p>
+                                                <!-- 娣诲姞璋冭瘯淇℃伅鎸夐挳 -->
+                                                <button 
+                                                    onclick="event.preventDefault(); toggleDebugInfo('debug-info-${solution.id}');" 
+                                                    class="hidden mt-2 text-xs text-gray-400 hover:text-blue-500 focus:outline-none w-full text-center">
+                                                    <i class="fas fa-bug mr-1"></i>璋冭瘯淇℃伅
+                                                </button>
+                                                    <p>图纸URL: <span class="break-all">${solution.blueprint_url || "未设置"}</span></p>
+                                                <div id="debug-info-${solution.id}" class="hidden mt-2 p-2 bg-gray-100 text-xs text-gray-600 rounded">
+                                                    <p>图纸URL: <span class="break-all">${solution.blueprint_url || "未设置"}</span></p>
+                                                    <p class="mt-1">鏂规ID: ${solution.id}</p>
+                                                    <button 
+                                                        onclick="event.preventDefault(); refreshBlueprintImage('${solution.id}', '${solution.blueprint_url || ''}');" 
+                                                        class="mt-2 px-2 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 text-xs">
+                                                        灏濊瘯鍒锋柊鍥剧焊
+                                                    </button>
+                                                </div>
+                                                <!-- 缁撴潫璋冭瘯淇℃伅闈㈡澘 -->
+                                            </div>
+                                    </div>
+                                        <div class="w-full">
+                                        <p class="text-base text-gray-700 font-semibold">${solution.description || '鏆傛棤鎻忚堪'}</p>
+                                        <p class="mt-2 text-lg font-bold text-red-600">鏂规浠锋牸: 楼${(solution.price || 0).toFixed(2)}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                            solutionsContainer.appendChild(solutionCard);
+                        })
+                        .catch(error => {
+                            const errorCard = document.createElement('div');
+                            errorCard.className = 'bg-red-50 text-red-600 p-4 rounded-lg';
+                            errorCard.textContent = `鏂规 #${id} 鍔犺浇澶辫触`;
+                            solutionsContainer.appendChild(errorCard);
+                        })
+                );
+                
+                // Wait for all solution fetches to complete before updating total
+                Promise.all(fetchPromises).finally(() => {
+                    updateOverallTotal();
+                    // 鍒濆?D瑙嗗浘
+                    setTimeout(() => {
+                        initialize3DViewers();
+                    }, 100);
+                });
+            } else {
+                solutionsContainer.innerHTML = '<p class="text-gray-500 text-center">鏈嫨浠讳綍鏂规</p>';
+                updateOverallTotal(); // Update total even if no solutions
+            }
+
+            // Display cart items and calculate cart total price
+            const cartItems = Object.entries(cartData).map(([id, data]) => {
+                if (typeof data === 'object' && data.quantity > 0) {
+                    return {
+                        id: id,
+                        name: data.name || `浜у搧 ${id}`,
+                        quantity: data.quantity,
+                        price: data.price || 0,
+                        unit: data.unit || '个',
+                        description: data.description || '',
+                        image: data.image || '/static/images/empty-state.png',
+                        total: data.total || (data.price * data.quantity)
+                    };
+                }
+                return null;
+            }).filter(item => item !== null);
+
+            if (cartItems.length === 0) {
+                cartItemsContainer.innerHTML = `
+                    <div class="text-center py-8">
+                        <i class="fas fa-shopping-cart text-4xl text-gray-400 mb-4"></i>
+                        <p class="text-gray-500">璐墿杞︽槸绌虹殑</p>
+                    </div>
+                `;
+                confirmOrderButton.disabled = true;
+                confirmOrderButton.classList.add('opacity-50', 'cursor-not-allowed');
+                const groupOrder = ["bedroom", "bathroom", "kitchen", "other"];
+                const groupNames = {
+                    'bedroom': '卧室',
+                    'bathroom': '卫生间',
+                    'kitchen': '厨房',
+                    'other': '其他'
+                };
+                    'other': '鍏朵粬'
+                };
+                // 鍒嗙粍
+                const grouped = { bedroom: [], bathroom: [], kitchen: [], other: [] };
+                cartItems.forEach(item => {
+                    const type = item.room_type || 'other';
+                    if (grouped[type]) {
+                        grouped[type].push(item);
+                    } else {
+                        grouped['other'].push(item);
+                    }
+                });
+                // 娓叉煋锛氭瘡缁勯兘鏄剧ず锛屽彧鏄剧ず鍒嗙粍鏍囬鍜岀┖鍗＄墖鍖哄煙
+                cartItemsContainer.innerHTML = groupOrder.map(type => {
+                    return `
+                        <div class="cart-group mb-10">
+                            <h3 class="text-2xl font-bold text-blue-700 mb-5 border-l-4 border-blue-400 pl-4">${groupNames[type]}</h3>
+                            <div class="flex flex-wrap gap-6 min-h-16 bg-gray-50 rounded-xl border border-dashed border-blue-200 items-center justify-center text-gray-400 text-lg" style="height:64px;">
+                                ${grouped[type].length === 0 ? '锛堟殏鏃犲晢鍝侊級' : ''}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            updateOverallTotal();
+
+            // 鏇存柊璐墿杞︿环鏄剧ず
+            if (cartTotalPriceElement) {
+                cartTotalPriceElement.textContent = `楼${cartTotalPrice.toFixed(2)}`;
+            }
+
+            // 璁＄畻骞舵洿鏂版渶缁堣
+            const overallTotalPrice = solutionsTotalPrice + cartTotalPrice;
+            if (overallTotalPriceElement) {
+                overallTotalPriceElement.textContent = `楼${overallTotalPrice.toFixed(2)}`;
+            }
+
+            // 鏍规嵁鏄惁鏈夊唴瀹瑰惎鐢ㄦ垨绂佺敤纭鎸夐挳
+            if (confirmOrderButton) {
+                confirmOrderButton.disabled = !(hasCartItems || hasSolutions);
+            }
+
+            // --- 鏂板锛氭ā鎬佹鍜屽湴鍧㈣仈鍔ㄩ€昏緫 ---
+            function openModal() {
+                if (userInfoModal) userInfoModal.classList.remove('hidden');
+            }
+
+            function closeModal() {
+                if (userInfoModal) userInfoModal.classList.add('hidden');
+            }
+
+            // 鍘熺‘璁よ鍗曟寜閽幇鍦ㄦ墦寮㈡ā妗?
+            if (confirmOrderButton) {
+                confirmOrderButton.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (!this.disabled) {
+                        openModal();
+                    }
+                    }
+                });
+            }
+            
+            // 妯℃鍏抽棴鎸夐挳
+            if (modalCloseBtn) {
+                modalCloseBtn.addEventListener('click', closeModal);
+            }
+            
+            // 鐐瑰嚮妯℃澶栭儴鍖哄煙鍏抽棴 (鍙?
+            if (userInfoModal) {
+                userInfoModal.addEventListener('click', function(event) {
+                    if (event.target === userInfoModal) {
+                        closeModal();
+                    }
+                });
+            }
+
+            // 鍒濆鍖栫渷浠戒笅鎷夋
+            if (modalProvinceSelect && typeof cityData !== 'undefined') {
+                cityData.forEach(province => {
+                    const option = document.createElement('option');
+                    option.value = province.name;
+                    option.textContent = province.name;
+                    modalProvinceSelect.appendChild(option);
+                });
+
+                // 鐪佷唤鍙樺寲鏃舵洿鏂板煄甯備笅鎷夋
+                modalProvinceSelect.addEventListener('change', function() {
+                    const selectedProvinceName = this.value;
+                    modalCitySelect.innerHTML = '<option value="">璇锋嫨鍩庡競</option>'; // 娓呯┖鍩庡競
+                    modalDistrictSelect.innerHTML = '<option value="">璇锋嫨??/option>'; // 娓呯┖鍖哄煙
+                    if (selectedProvinceName) {
+                        const selectedProvince = cityData.find(p => p.name === selectedProvinceName);
+                        if (selectedProvince && selectedProvince.city) {
+                            selectedProvince.city.forEach(city => {
+                                const option = document.createElement('option');
+                                option.value = city.name;
+                                option.textContent = city.name;
+                                modalCitySelect.appendChild(option);
+                            });
+                        }
+                    }
+                });
+
+                // 鍩庡競鍙樺寲鏃舵洿鏂板尯鍩熶笅鎷夋
+                modalCitySelect.addEventListener('change', function() {
+                    const selectedCityName = this.value;
+                    const selectedProvinceName = modalProvinceSelect.value;
+                    modalDistrictSelect.innerHTML = '<option value="">璇锋嫨??/option>'; // 娓呯┖鍖哄煙
+                    if (selectedCityName && selectedProvinceName) {
+                        const selectedProvince = cityData.find(p => p.name === selectedProvinceName);
+                        const selectedCity = selectedProvince?.city?.find(c => c.name === selectedCityName);
+                        if (selectedCity && selectedCity.district) { // Check if district array exists
+                            selectedCity.district.forEach(districtName => { // Iterate over the string array
+                                const option = document.createElement('option');
+                                option.value = districtName; // Use the string directly
+                                option.textContent = districtName; // Use the string directly
+                                modalDistrictSelect.appendChild(option);
+                            });
+                        }
+                    }
+                });
+            } else {
+                 // Added console log for debugging
+                 if (!modalProvinceSelect) console.error("閿欒锛氭湭鑳芥壘鍒扮渷浠戒笅鎷夋鍏冪礌 (ID: modal-province)锛佽妫?HTML?);
+                 if (typeof cityData === 'undefined') console.error("閿欒锛歝ityData 鍙橀噺鏈畾涔夛紒璇锋?static/js/cityData.js 鏂囦欢鏄惁姝ｇ‘鍔犺浇骞跺畾涔変簡鍏ㄥ眬鍙橀噺 cityData?);
+            }
+            
+
+            // 妯℃琛ㄥ崟鎻愪氦澶勭悊
+            if (userInfoForm) {
+                userInfoForm.addEventListener('submit', function(e) {
+                    e.preventDefault(); // 闃绘榛樿琛ㄥ崟鎻愪氦
+
+                    // 鏀堕泦鐢ㄦ埛淇℃伅
+                    const userInfo = {
+                        name: modalNameInput.value,
+                        phone: modalPhoneInput.value.trim().replace(/\s+/g, ''), // 淇敼锛氬幓闄ょ┖?                        address: {
+                            province: modalProvinceSelect.value,
+                            city: modalCitySelect.value,
+                            district: modalDistrictSelect.value,
+                            detail: modalAddressDetailInput.value
+                        }
+                    };
+                    // 验证手机号
+                    const phoneRegex = /^1[3-9]\d{9}$/;
+                    // 楠岃瘉鎵嬫満?                    const phoneRegex = /^1[3-9]\d{9}$/;
+                    if (!phoneRegex.test(userInfo.phone)) {
+                        alert('璇疯緭鍏ユ湁鏁堢殑11浣嶆墜鏈哄彿鐮侊紒');
+                        modalPhoneInput.focus();
+                        return; // 闃绘缁х画鎻愪氦
+                    }
+                    
+                    // 鑾峰彇宸叉柟?ID 鍒楄〃 (涔嬪墠宸茶幏?
+                    // const selectedSolutionIds = [...];
+                    
+                    // 鑾峰彇璐墿杞︿骇鍝佹暟?(涔嬪墠宸茶В?
+                    // const cartData = JSON.parse(...);
+                    const products = Object.entries(cartData).map(([id, data]) => ({
+                        id: id, // 杩欎釜ID鍙兘鏄鍚圛D锛屽悗绔渶瑕佽兘瑙ｆ瀽
+                        name: data.name,
+                        quantity: data.quantity,
+                        price: data.price,
+                        unit: data.unit,
+                        // description: data.description // 鎸夐渶娣诲姞
+                    }));
+                    // 构建最终提交数据
+                    const submissionData = {
+                        ...userInfo,
+                        selectedSolutions: solutionIds,
+                        cartProducts: products,
+                        serviceType: '综合订单'
+                    };
+                    // 添加识别记录ID到提交数据
+                    const storedRecordIds = localStorage.getItem('current_recognition_ids');
+                    if (storedRecordIds) {
+                        try {
+                            const recordIds = JSON.parse(storedRecordIds);
+                            if (recordIds && recordIds.length > 0) {
+                                submissionData.recognition_record_ids = recordIds.join(',');
+                                console.log('娣诲姞recognition_record_ids鍒拌鍗曟暟?', submissionData.recognition_record_ids);
+                            }
+                        } catch (e) {
+                            console.error('瑙ｆ瀽localStorage涓殑recognition_record_ids澶辫触:', e);
+                        }
+                    }
+
+                    console.log("鍑嗗鎻愪氦璁㈠崟鏁版嵁:", submissionData);
+                    modalSubmitBtn.disabled = true; // 闃叉閲嶅鎻愪氦
+                    modalSubmitBtn.textContent = '鎻愪氦?..';
+
+                    // 鍙戞暟鎹埌鍚庣 /api/submit
+                    fetch('/api/submit', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify(submissionData),
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('鍚庣鍝嶅簲:', data);
+                        if (data.success) {
+                            // --- 淇敼鎴愬姛澶勭悊閫昏緫 ---
+                            const modalContentArea = document.getElementById('modal-content-area');
+                            if (modalContentArea) {
+                                modalContentArea.innerHTML = `
+                                    <div class="text-center py-8">
+                                        <i class="fas fa-check-circle text-6xl text-green-500 mb-4"></i>
+                                        <h3 class="text-2xl font-bold text-gray-800">璁㈠崟鎻愪氦鎴愬姛?/h3>
+                                        <p class="text-gray-600 mt-2">鎰熻阿鎮ㄧ殑璁㈣喘锛屾垜浠細灏藉揩澶勭悊?/p>
+                                        <div class="mt-8">
+                                            <button type="button" id="modal-complete-btn" class="px-8 py-3 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition text-lg">杩斿洖棣栭〉</button>
+                                        </div>
+                                    </div>
+                                `;
+                                // 为新的按钮添加事件监听
+                                const completeBtn = document.getElementById('modal-complete-btn');
+                                if(completeBtn) {
+                                     completeBtn.addEventListener('click', () => {
+                                         window.location.href = '/';
+                                     });
+                                }
+                            
+                            // 娓呯┖鏈湴瀛樺偍
+                            localStorage.removeItem('selectedSolutions');
+                localStorage.removeItem('productSelections');
+                            
+                            // 涓嶅啀鑷姩鍏抽棴妯℃鎴栬烦?                            // closeModal(); 
+                            // window.location.href = '/'; 
+                            // --- 缁撴潫淇敼 ---
+                        } else {
+                            alert('璁㈠崟鎻愪氦澶辫触: ' + (data.error || '鏈煡閿欒'));
+                            modalSubmitBtn.disabled = false;
+                            modalSubmitBtn.textContent = '鎻愪氦璁㈠崟';
+                        }
+                    })
+                        alert('提交订单时发生网络错误，请稍后重试');
+                        console.error('鎻愪氦璁㈠崟鏃跺嚭?', error);
+                        alert('提交订单时发生网络错误，请稍后重试');
+                        modalSubmitBtn.disabled = false;
+                        modalSubmitBtn.textContent = '鎻愪氦璁㈠崟';
+                    });
+                });
+            }
+            // --- 缁撴潫锛氭ā鎬佹鍜屽湴鍧㈣仈鍔ㄩ€昏緫 ---
+
+            const imagesDiv = document.getElementById('user-uploaded-images');
+            imagesDiv.innerHTML = ''; // 鍏堟竻绌猴紝闃叉閲嶅娣诲姞
+
+            // 1. 灏濊瘯?localStorage 鑾峰彇 current_recognition_ids 鏁扮粍
+            let allRecognitionRecordIds = [];
+            const storedRecordIds = localStorage.getItem('current_recognition_ids');
+            if (storedRecordIds) {
+                try {
+                    allRecognitionRecordIds = JSON.parse(storedRecordIds);
+                    console.log('浠巐ocalStorage璇诲彇鐨剅ecognition_record_ids鏁扮粍:', allRecognitionRecordIds);
+                } catch (e) {
+                    console.error('瑙ｆ瀽localStorage涓殑recognition_record_ids澶辫触:', e);
+                }
+            }
+
+            // 濡傛灉 localStorage 涓病鏈夛紝鍙互灏濊瘯?URL 鍙傛暟鑾峰彇 (浣滀负澶囨垨琛ュ厖)
+            const urlParamsForRecords = new URLSearchParams(window.location.search); // Re-declaring to avoid conflict with outer scope urlParams
+            const recordIdsFromUrl = urlParamsForRecords.get('record_ids'); 
+            if (recordIdsFromUrl && (!allRecognitionRecordIds || allRecognitionRecordIds.length === 0)) {
+                allRecognitionRecordIds = recordIdsFromUrl.split(',').map(id => id.trim()).filter(id => id);
+                console.log('浠嶶RL鍙傛暟璇诲彇鐨剅ecognition_record_ids鏁扮粍:', allRecognitionRecordIds);
+            }
+            
+            // 濡傛灉杩樻槸娌℃湁鏈夋晥?recognition_record_id, 鍙互灏濊瘯鍘熸潵?'last_recognition_record_id' 浣滀负鍏滃簳
+            if ((!allRecognitionRecordIds || allRecognitionRecordIds.length === 0)) {
+                const lastRecognitionRecordId = localStorage.getItem('last_recognition_record_id');
+                if (lastRecognitionRecordId) {
+                    allRecognitionRecordIds = [lastRecognitionRecordId]; 
+                    console.log('浣跨敤localStorage涓殑last_recognition_record_id浣滀负鍏滃簳:', allRecognitionRecordIds);
+            }
+            }
+
+            if (allRecognitionRecordIds && allRecognitionRecordIds.length > 0) {
+                console.log('鏈㈢粓鐢ㄤ簬鑾峰彇鍥剧墖鐨剅ecognition_record_ids:', allRecognitionRecordIds);
+                const imageFetchPromises = allRecognitionRecordIds.map(recordId => {
+                    return fetch(`/api/recognition-records/${recordId}`)
+                    .then(res => {
+                        if (!res.ok) {
+                                console.error(`鑾峰彇璇嗗埆璁板綍 ${recordId} 澶辫触: ${res.status} ${res.statusText}`);
+                                return null; 
+                        }
+                        return res.json();
+                    })
+                    .then(data => {
+                            if (data && data.success && data.record) {
+                                let imagePathsInternal = [];
+                                // 棣栧厛妫㈡煡鏈€鍏蜂綋鐨勮矾?data.record.recognition_info.image_path
+                                if (data.record.recognition_info && data.record.recognition_info.image_path) {
+                                    imagePathsInternal = [data.record.recognition_info.image_path];
+                                } 
+                                // 鐒跺悗妫㈡煡涔嬪墠宸叉湁鐨勬潯浠朵綔涓哄?                                else if (Array.isArray(data.record.image_paths)) {
+                                    imagePathsInternal = data.record.image_paths;
+                                } else if (data.record.image_path) { // 妫?record.image_path
+                                    imagePathsInternal = [data.record.image_path]; 
+                                } else if (data.record.images) { // 妫?record.images
+                                    imagePathsInternal = Array.isArray(data.record.images) ? data.record.images : [data.record.images];
+                            }
+                                return imagePathsInternal.filter(p => p); // Filter out null/empty paths
+                            } else {
+                                console.error(`API杩斿洖璇嗗埆璁板綍 ${recordId} 鏁版嵁鏍煎紡涓嶆纭垨澶辫触:`, data);
+                                return []; // Return empty array on failure to avoid breaking Promise.allSettled logic
+                            }
+                        })
+                        .catch(err => {
+                            console.error(`鑾峰彇璇嗗埆璁板綍 ${recordId} 鍑洪敊:`, err);
+                            return []; // Return empty array on error
+                        });
+                });
+
+                Promise.allSettled(imageFetchPromises)
+                    .then(results => {
+                        const allImagePaths = new Set(); 
+                        results.forEach(result => {
+                            if (result.status === 'fulfilled' && result.value && Array.isArray(result.value)) {
+                                result.value.forEach(path => allImagePaths.add(path));
+                            }
+                        });
+
+                        if (allImagePaths.size > 0) {
+                            imagesDiv.innerHTML = ''; // Clear previous placeholders/errors
+                            console.log('鎵㈡湁璇嗗埆浼氳瘽鐨勫浘鐗囪矾寰?(鍘婚噸?:', Array.from(allImagePaths));
+                            Array.from(allImagePaths).forEach(url => {
+                                if (url) { 
+                                const img = document.createElement('img');
+                                img.src = url;
+                                img.alt = '鐢ㄦ埛涓婁紶鍥剧墖';
+                                img.className = "w-32 h-24 object-contain cursor-pointer rounded shadow solution-card";
+                                img.onclick = () => showImageModal(url);
+                                img.onerror = () => {
+                                    console.error('鍥剧墖鍔犺浇澶辫触:', url);
+                                    img.alt = "鍥剧墖鍔犺浇澶辫触";
+                                    img.style.border = "1px dashed red";
+                                };
+                                imagesDiv.appendChild(img);
+                                }
+                            });
+                            console.warn('未从任何识别记录中获取到有效的图片路径');
+                            imagesDiv.innerHTML = '<p class="text-gray-500">娌℃湁鎵惧埌涓庢湰娆¤瘑鍒浉鍏崇殑鍥剧墖</p>';
+                            console.warn('未从任何识别记录中获取到有效的图片路径');
+                        }
+                    });
+
+                } else {
+                console.warn('娌℃湁鎵惧埌鏈夋晥?recognition_record_id (鏃犺鏄暟缁勮繕鏄崟涓狪D)锛屽皾璇曡幏鍙栨渶杩戜笂浼犵殑鍥剧墖浣滀负鍚庡...');
+                fetch('/api/recent-images')
+                    .then(res => res.json())
+                    .then(data => {
+                        imagesDiv.innerHTML = ''; // Clear
+                        if (data.success && data.images && data.images.length > 0) {
+                            data.images.forEach(imgData => {
+                                if(imgData.file_path){
+                                const imgEl = document.createElement('img');
+                                    imgEl.src = imgData.file_path;
+                                    imgEl.alt = '鏈㈣繎涓婁紶鍥?(鍚庡)';
+                                imgEl.className = "w-32 h-24 object-contain cursor-pointer rounded shadow solution-card";
+                                    imgEl.onclick = () => showImageModal(imgData.file_path);
+                                imgEl.onerror = () => {
+                                        console.error('鍚庡鍥剧墖鍔犺浇澶辫触:', imgData.file_path);
+                                    imgEl.alt = "鍥剧墖鍔犺浇澶辫触";
+                                    imgEl.style.border = "1px dashed red";
+                                };
+                                imagesDiv.appendChild(imgEl);
+                                }
+                            });
+                            if(imagesDiv.childElementCount === 0){ // If all recent images lacked file_path
+                                imagesDiv.innerHTML = '<p class="text-gray-500">娌℃湁鍙樉绀虹殑鏈㈣繎涓婁紶鍥剧墖?/p>';
+                            }
+                        } else {
+                            imagesDiv.innerHTML = '<p class="text-gray-500">娌℃湁鎵惧埌璇嗗埆鍥剧墖锛岃鍏堣繘琛岃瘑?/p>';
+                        }
+                    })
+                    .catch(err => {
+                        console.error('鑾峰彇鏈㈣繎鍥剧墖鍑?(鍚庡):', err);
+                        imagesDiv.innerHTML = `<p class="text-gray-500">鏃犳硶鏄剧ず绀轰緥鍥剧墖?{err.message}</p>`;
+                    });
+            }
+        });
+                
+        // 鍥剧墖鏀惧ぇ棰勮鍑芥暟锛屽交搴曚慨澶嶅娆＄偣鍑诲垏鎹㈠浘鐗囬棶?        function showImageModal(url) {
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            // 鍏堟竻绌簊rc锛屽己鍒跺埛?            modalImage.src = '';
+            // 鍔犱笂鏃堕棿鎴抽槻姝㈢紦?                setTimeout(() => {
+                modalImage.src = url + (url.includes('?') ? '&' : '?') + 't=' + Date.now();
+                modal.classList.remove('hidden');
+            }, 30);
+        }
+        // 鍏抽棴妯℃
+        function closeImageViewer() {
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+                    modal.classList.add('hidden');
+            modalImage.src = '';
+        }
+        // 缁戝畾鍏抽棴浜嬩欢
+        document.addEventListener('DOMContentLoaded', function() {
+            const closeModalButton = document.getElementById('closeModal');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            if (closeModalButton) closeModalButton.onclick = closeImageViewer;
+            if (modalBackdrop) modalBackdrop.onclick = closeImageViewer;
+        });
+        
+        // 鎺у埗璋冭瘯淇℃伅闈㈡澘鐨勬樉绀哄拰闅愯棌
+        function toggleDebugInfo(debugInfoId) {
+            const debugPanel = document.getElementById(debugInfoId);
+            if (debugPanel) {
+                debugPanel.classList.toggle('hidden');
+            }
+        }
+        
+        // 鍒锋柊鍥剧焊鍥剧墖
+        function refreshBlueprintImage(solutionId, currentUrl) {
+            console.log(`灏濊瘯鍒锋柊鏂规 ${solutionId} 鐨勫浘绾竊);
+            
+            if (!solutionId) {
+                console.error('鍒锋柊鍥剧焊澶辫触锛氭棤鏁堢殑鏂规ID');
+                alert('鍒锋柊澶辫触锛氭棤鏁堢殑鏂规ID');
+                return;
+            }
+            
+            // 鍏堝皾璇曚粠API鑾峰彇鏈㈡柊鐨刡lueprint_url
+            fetch(`/api/solution_details/${solutionId}`)
+                .then(response => {
+                    console.log(`鍒锋柊鍥剧焊锛氳幏鍙栨柟?${solutionId} 璇︽儏鐨勫搷搴旂姸?`, response.status);
+                    if (!response.ok) throw new Error(`鏈嶅姟鍣ㄨ繑鍥炵姸鎬佺爜 ${response.status}`);
+                    return response.json();
+                })
+                .then(data => {
+                    console.log(`鍒锋柊鍥剧焊锛氳幏鍙栧埌鏂规 ${solutionId} 鐨勮缁嗘暟?`, data);
+                    
+                    if (data.success && data.solution) {
+                        const blueprintUrl = data.solution.blueprint_url;
+                        
+                        // 鎵惧埌鐩稿叧鐨勫浘鐗囧厓绱犲苟鏇存柊
+                        const blueprintImg = document.querySelector(`#blueprint-img-${solutionId}`);
+                        if (blueprintImg) {
+                            // 濡傛灉API杩斿洖鐨刄RL涓庡綋鍓峌RL涓嶅悓锛屽垯鏇存柊鍥剧墖
+                            if (blueprintUrl && blueprintUrl !== currentUrl) {
+                                console.log(`鍒锋柊鍥剧焊锛氭洿鏂板浘鐗嘦RL?${currentUrl} ?${blueprintUrl}`);
+                                blueprintImg.src = blueprintUrl;
+                                blueprintImg.setAttribute('data-img-src', blueprintUrl);
+                                
+                                // 鏇存柊璋冭瘯闈㈡澘涓殑URL淇℃伅
+                                const debugPanel = document.querySelector(`#debug-info-${solutionId} span`);
+                                if (debugPanel) {
+                                    debugPanel.textContent = blueprintUrl;
+                                }
+                                
+                                // 鏇存柊鍥剧焊璇存槑鏂囧瓧
+                                const blueprintText = document.querySelector(`#blueprint-text-${solutionId}`);
+                                if (blueprintText) {
+                                    blueprintText.textContent = '鍥剧焊';
+                                }
+                                
+                                alert('鍥剧焊宸插埛鏂帮紒');
+                            } else if (blueprintUrl === currentUrl) {
+                                // URL鐩稿悓锛屽皾璇曞己鍒跺埛鏂板浘?                                console.log('鍒锋柊鍥剧焊锛歎RL鏈彉鍖栵紝灏濊瘯寮哄埗鍒锋柊');
+                                const timestamp = new Date().getTime();
+                                const refreshedUrl = blueprintUrl.includes('?') 
+                                    ? `${blueprintUrl}&_t=${timestamp}` 
+                                    : `${blueprintUrl}?_t=${timestamp}`;
+                                    
+                                blueprintImg.src = refreshedUrl;
+                                blueprintImg.setAttribute('data-img-src', blueprintUrl); // 淇濇寔鍘熷URL浣滀负鏁版嵁灞?                                
+                                alert('鍥剧墖宸插己鍒跺埛鏂帮紒');
+                            } else if (!blueprintUrl) {
+                                console.log('鍒锋柊鍥剧焊锛欰PI杩斿洖鐨勬柟妗堟暟鎹腑娌℃湁blueprint_url');
+                                alert('鏃犳硶鍒锋柊锛欰PI杩斿洖鐨勬柟妗堟暟鎹腑娌℃湁鍥剧焊URL');
+                            }
+                        } else {
+                            console.error(`鍒锋柊鍥剧焊锛氭湭鎵惧埌鍥剧墖鍏冪礌 #blueprint-img-${solutionId}`);
+                            alert('鍒锋柊澶辫触锛氭湭鎵惧埌鍥剧墖鍏冪礌');
+                        }
+                        alert('刷新失败: ' + (data.error || '未知错误'));
+                        console.error('鍒锋柊鍥剧焊锛欰PI杩斿洖閿欒', data.error || '鏈煡閿欒');
+                        alert('刷新失败: ' + (data.error || '未知错误'));
+                    }
+                })
+                .catch(error => {
+                    console.error('鍒锋柊鍥剧焊鍑洪敊:', error);
+                    alert('鍒锋柊鍥剧焊鏃跺彂鐢熼敊? ' + error.message);
+                });
+        }
+
+        // 鍔ㄦ覆鏌撳凡閫夋柟妗堟晥鏋滃浘鍜屽浘?        
+        window.openImageViewer = showImageModal;
+    </script>
+</body>
+</html> 
+

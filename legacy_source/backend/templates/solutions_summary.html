@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>方案与商品汇总 - 智能家居定制</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <style>
+        .summary-card {
+            background-color: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid #e5e7eb;
+            transition: all 0.3s ease;
+        }
+        
+        .summary-card:hover {
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .back-button {
+            position: fixed;
+            left: 20px;
+            top: 20px;
+            z-index: 100;
+            background: linear-gradient(135deg, #4299e1, #667eea);
+            color: white;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        
+        .back-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+        
+        .section-title {
+            position: relative;
+            margin-bottom: 1.5rem;
+            padding-bottom: 0.75rem;
+        }
+        
+        .section-title:after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            height: 3px;
+            width: 50px;
+            background: linear-gradient(90deg, #4299e1, #667eea);
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-800 min-h-screen py-12">
+    <!-- 页面背景网格 -->
+    <div class="fixed inset-0 z-0 opacity-20">
+        <div class="absolute inset-0" style="background-image: linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px); background-size: 20px 20px;"></div>
+    </div>
+    
+    <!-- 返回按钮 -->
+    <a href="javascript:history.back()" class="back-button">
+        <i class="fas fa-arrow-left"></i>
+    </a>
+    
+    <!-- 页面主体内容 -->
+    <div class="container max-w-6xl mx-auto px-4 relative z-10">
+        <div class="text-center mb-10">
+            <h2 class="text-3xl font-bold mb-2 text-blue-800">您的方案与商品汇总</h2>
+            <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto rounded-full"></div>
+        </div>
+        
+        <!-- 选择的方案汇总 -->
+        <div class="summary-card mb-8">
+            <h3 class="text-2xl font-semibold text-gray-800 section-title">已选方案</h3>
+            <div id="selected-solutions" class="space-y-4">
+                <!-- 方案内容会通过JS动态加载 -->
+                <div class="flex justify-center items-center py-8 text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-blue-500 mr-3 text-xl"></i>
+                    <span>加载中...</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 购物车商品汇总 -->
+        <div class="summary-card">
+            <h3 class="text-2xl font-semibold text-gray-800 section-title">购物车商品</h3>
+            <div id="cart-products" class="space-y-4">
+                <!-- 购物车内容会通过JS动态加载 -->
+                <div class="flex justify-center items-center py-8 text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-blue-500 mr-3 text-xl"></i>
+                    <span>加载中...</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 总价格汇总 -->
+        <div class="mt-8 summary-card bg-gradient-to-r from-blue-50 to-indigo-50">
+            <div class="flex justify-between items-center">
+                <h3 class="text-2xl font-semibold text-gray-800">总计</h3>
+                <div class="text-2xl font-bold text-blue-700">¥<span id="total-price">0.00</span></div>
+            </div>
+            
+            <div class="mt-6 flex justify-center">
+                <button id="create-combined-order" class="px-8 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-md hover:shadow-blue-300 transition-all duration-300 transform hover:-translate-y-1">
+                    <i class="fas fa-clipboard-check mr-2"></i>生成综合订单
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/jquery-3.5.1.min.js') }}"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取URL参数
+            const urlParams = new URLSearchParams(window.location.search);
+            const productCount = urlParams.get('productCount') || '0';
+            
+            // 获取localStorage中的方案选择数据
+            const selectionsJSON = localStorage.getItem('summarySelections');
+            const selections = selectionsJSON ? JSON.parse(selectionsJSON) : {};
+            
+            // 显示方案信息
+            displaySelectedSolutions(selections);
+            
+            // 显示购物车商品信息
+            displayCartProducts(productCount);
+            
+            // 计算总价
+            calculateTotalPrice();
+            
+            // 绑定生成订单按钮事件
+            document.getElementById('create-combined-order').addEventListener('click', createCombinedOrder);
+        });
+        
+        function getRoomDisplayName(roomType) {
+            switch(roomType) {
+                case 'bathroom': return '卫生间';
+                case 'kitchen': return '厨房';
+                case 'bedroom': return '卧室';
+                case 'single': return '单方案';
+                default: return roomType;
+            }
+        }
+        
+        async function displaySelectedSolutions(selections) {
+            const solutionsContainer = document.getElementById('selected-solutions');
+            solutionsContainer.innerHTML = '';
+            
+            const selectionEntries = Object.entries(selections);
+            
+            if (selectionEntries.length === 0) {
+                solutionsContainer.innerHTML = `
+                    <div class="text-center py-6 text-gray-500">
+                        <i class="fas fa-info-circle text-blue-400 text-2xl mb-2"></i>
+                        <p>您尚未选择任何方案</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            let totalSolutionsPrice = 0;
+            
+            // 为每个选择的方案创建卡片
+            for (const [roomType, solutionId] of selectionEntries) {
+                try {
+                    // 这里应该是从后端API获取方案详情
+                    // 由于我们没有实际API，使用模拟数据
+                    const solutionPrice = Math.floor(Math.random() * 10000) + 5000;
+                    totalSolutionsPrice += solutionPrice;
+                    
+                    const solutionCard = document.createElement('div');
+                    solutionCard.className = 'p-4 border border-gray-200 rounded-lg bg-white hover:shadow-md transition';
+                    solutionCard.innerHTML = `
+                        <div class="flex flex-wrap justify-between items-center">
+                            <div class="flex items-center">
+                                <div class="bg-blue-100 p-2 rounded-full mr-3">
+                                    <i class="fas fa-home text-blue-500"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium">${getRoomDisplayName(roomType)}</h4>
+                                    <p class="text-sm text-gray-500">方案 #${solutionId}</p>
+                                </div>
+                            </div>
+                            <div class="font-semibold text-lg text-blue-700">¥${solutionPrice.toFixed(2)}</div>
+                        </div>
+                    `;
+                    solutionsContainer.appendChild(solutionCard);
+                } catch (error) {
+                    console.error(`获取方案 ${solutionId} 的详情时发生错误:`, error);
+                }
+            }
+            
+            // 保存方案总价
+            window.solutionsTotal = totalSolutionsPrice;
+            calculateTotalPrice();
+        }
+        
+        function displayCartProducts(productCount) {
+            const cartContainer = document.getElementById('cart-products');
+            cartContainer.innerHTML = '';
+            
+            const count = parseInt(productCount);
+            
+            if (count <= 0) {
+                cartContainer.innerHTML = `
+                    <div class="text-center py-6 text-gray-500">
+                        <i class="fas fa-shopping-cart text-blue-400 text-2xl mb-2"></i>
+                        <p>您的购物车中没有商品</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // 这里应该是从后端API获取购物车商品详情
+            // 由于我们没有实际API，使用模拟数据
+            let totalProductsPrice = 0;
+            
+            for (let i = 0; i < count; i++) {
+                const productPrice = Math.floor(Math.random() * 1000) + 200;
+                totalProductsPrice += productPrice;
+                
+                const productCard = document.createElement('div');
+                productCard.className = 'p-4 border border-gray-200 rounded-lg bg-white hover:shadow-md transition';
+                productCard.innerHTML = `
+                    <div class="flex flex-wrap justify-between items-center">
+                        <div class="flex items-center">
+                            <div class="bg-green-100 p-2 rounded-full mr-3">
+                                <i class="fas fa-box text-green-500"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-medium">模拟商品 ${i+1}</h4>
+                                <p class="text-sm text-gray-500">型号: PRD-${1000+i}</p>
+                            </div>
+                        </div>
+                        <div class="font-semibold text-lg text-green-700">¥${productPrice.toFixed(2)}</div>
+                    </div>
+                `;
+                cartContainer.appendChild(productCard);
+            }
+            
+            // 保存商品总价
+            window.productsTotal = totalProductsPrice;
+            calculateTotalPrice();
+        }
+        
+        function calculateTotalPrice() {
+            const solutionsTotal = window.solutionsTotal || 0;
+            const productsTotal = window.productsTotal || 0;
+            const totalPrice = solutionsTotal + productsTotal;
+            
+            document.getElementById('total-price').textContent = totalPrice.toFixed(2);
+        }
+        
+        function createCombinedOrder() {
+            // 获取所有数据
+            const selectionsJSON = localStorage.getItem('summarySelections');
+            const selections = selectionsJSON ? JSON.parse(selectionsJSON) : {};
+            
+            // 这里应该有实际的API调用来创建订单
+            alert('此功能需要后端API支持。在实际实现中，这里将调用API创建订单。');
+            
+            // 显示成功通知（模拟）
+            showNotification('订单创建请求已发送', 'success');
+        }
+        
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 flex items-center transform transition-all duration-500 translate-x-full`;
+            
+            let icon = '';
+            if (type === 'success') {
+                notification.classList.add('bg-green-500', 'text-white');
+                icon = '<i class="fas fa-check-circle mr-2"></i>';
+            } else if (type === 'error') {
+                notification.classList.add('bg-red-500', 'text-white');
+                icon = '<i class="fas fa-exclamation-circle mr-2"></i>';
+            } else if (type === 'warning') {
+                notification.classList.add('bg-yellow-500', 'text-white');
+                icon = '<i class="fas fa-exclamation-triangle mr-2"></i>';
+            } else {
+                notification.classList.add('bg-blue-500', 'text-white');
+                icon = '<i class="fas fa-info-circle mr-2"></i>';
+            }
+            
+            notification.innerHTML = `
+                ${icon}
+                <span>${message}</span>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            notification.addEventListener('click', () => {
+                notification.classList.remove('translate-x-0');
+                notification.classList.add('translate-x-full');
+                setTimeout(() => notification.remove(), 500);
+            });
+
+            setTimeout(() => {
+                notification.classList.remove('translate-x-full');
+                notification.classList.add('translate-x-0');
+            }, 100);
+            
+            setTimeout(() => {
+                if (document.body.contains(notification)) {
+                    notification.classList.remove('translate-x-0');
+                    notification.classList.add('translate-x-full');
+                    setTimeout(() => notification.remove(), 500);
+                }
+            }, 3500); 
+        }
+    </script>
+</body>
+</html> 

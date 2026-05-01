@@ -1,0 +1,45 @@
+﻿__pycache__/
+*.py[cod]
+*$py.class
+
+# Python virtual environments
+.venv/
+venv/
+myenv/
+myenu/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+instance/
+*.log
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Node / frontend build artifacts
+node_modules/
+dist/
+build/
+
+# Runtime uploads and temporary recognition files
+backend/storage/temp/
+backend/static/uploads/
+
+# Bundled dependency caches / local runtime packages
+backend/vendor/
+backend/vendor_torch/
+backend/wheelhouse/
+
+# Generated temporary verification files
+tmp_*.js
+tmp_*.html
+
+# Local database files
+*.sqlite
+*.sqlite3
+*.db

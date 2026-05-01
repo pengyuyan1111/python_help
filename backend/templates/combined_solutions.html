@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>综合改造方案</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+        .tab-button {
+            padding: 10px 20px;
+            cursor: pointer;
+            background-color: #e2e8f0;
+            color: #4a5568;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            margin-right: 5px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .tab-button.active {
+            background-color: #4299e1; /* Blue-500 */
+            color: white;
+        }
+        .tab-button:hover:not(.active) {
+            background-color: #cbd5e0;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px;
+            background-color: white;
+            border-radius: 0 8px 8px 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            min-height: 60vh; /* Ensure content area has some height */
+        }
+        .tab-content.active {
+            display: block;
+        }
+        iframe {
+            width: 100%;
+            height: 70vh; /* Adjust height as needed */
+            border: none;
+        }
+    </style>
+</head>
+<body class="p-8">
+
+    <div class="container mx-auto max-w-6xl">
+        <div class="flex mb-4 space-x-4">
+            <button onclick="history.back()" class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-lg flex items-center transition-all duration-300 shadow-md hover:shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd"></path>
+                </svg>
+                返回
+            </button>
+            <a href="/" class="bg-blue-500 hover:bg-blue-600 text-white py-2 px-4 rounded-lg flex items-center transition-all duration-300 shadow-md hover:shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"></path>
+                </svg>
+                返回首页
+            </a>
+        </div>
+        <h1 class="text-3xl font-bold text-gray-800 mb-6 text-center">综合改造方案</h1>
+
+        <!-- Tab Buttons Container -->
+        <div id="tab-buttons" class="mb-0 flex">
+            <!-- Buttons will be generated here by JS -->
+        </div>
+
+        <!-- Tab Content Container -->
+        <div id="tab-contents">
+            <!-- Content will be generated here by JS -->
+        </div>
+        
+        <!-- Optional: Button to go back or finalize -->
+        <div class="mt-8 text-center">
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabButtonsContainer = document.getElementById('tab-buttons');
+            const tabContentsContainer = document.getElementById('tab-contents');
+            const combinedResultsJson = localStorage.getItem('combinedResults');
+            
+            // Clear the combined results from storage once loaded (optional)
+            // localStorage.removeItem('combinedResults'); 
+
+            if (!combinedResultsJson) {
+                tabContentsContainer.innerHTML = '<p class="text-center text-red-600">无法加载综合方案数据。</p>';
+                return;
+            }
+
+            try {
+                const combinedResults = JSON.parse(combinedResultsJson);
+                const roomOrder = ['bathroom', 'kitchen', 'bedroom']; // Define preferred order
+                const availableRooms = roomOrder.filter(room => combinedResults.hasOwnProperty(room));
+
+                if (availableRooms.length === 0) {
+                    tabContentsContainer.innerHTML = '<p class="text-center text-gray-600">没有找到有效的方案数据。</p>';
+                    return;
+                }
+
+                // Create tabs and content areas based on available rooms in defined order
+                availableRooms.forEach((roomType, index) => {
+                    const layoutId = combinedResults[roomType];
+                    let roomName = '';
+                    switch(roomType) {
+                        case 'bathroom': roomName = '卫生间'; break;
+                        case 'kitchen': roomName = '厨房'; break;
+                        case 'bedroom': roomName = '卧室'; break;
+                        default: roomName = roomType; // Fallback
+                    }
+
+                    // Create Tab Button
+                    const button = document.createElement('button');
+                    button.textContent = roomName;
+                    button.classList.add('tab-button');
+                    button.dataset.target = `content-${roomType}`; // Link button to content area
+                    tabButtonsContainer.appendChild(button);
+
+                    // Create Content Area
+                    const contentDiv = document.createElement('div');
+                    contentDiv.id = `content-${roomType}`;
+                    contentDiv.classList.add('tab-content');
+                    
+                    // Use iframe to display the individual solution page
+                    const iframe = document.createElement('iframe');
+                    iframe.src = `/layout-solutions-view/${layoutId}`; // Point iframe to the existing solution view URL
+                    contentDiv.appendChild(iframe);
+                    
+                    tabContentsContainer.appendChild(contentDiv);
+
+                    // Activate the first tab by default
+                    if (index === 0) {
+                        button.classList.add('active');
+                        contentDiv.classList.add('active');
+                    }
+
+                    // Add click listener to button
+                    button.addEventListener('click', function() {
+                        // Deactivate all buttons and contents
+                        document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+                        // Activate clicked button and corresponding content
+                        this.classList.add('active');
+                        document.getElementById(this.dataset.target).classList.add('active');
+                    });
+                });
+
+            } catch (error) {
+                console.error('解析综合方案数据时出错:', error);
+                tabContentsContainer.innerHTML = '<p class="text-center text-red-600">加载综合方案数据失败。</p>';
+            }
+        });
+    </script>
+
+</body>
+</html> 

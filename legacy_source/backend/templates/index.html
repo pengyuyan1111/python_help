@@ -1,0 +1,2120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>适老化无障碍环境数字设计与服务平台</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- 添加Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        .tech-border {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.1);
+        }
+        
+        /* 导航链接样式增强 */
+        .nav-link {
+            position: relative;
+            padding: 0.5rem 0.75rem;
+            margin: 0 0.25rem;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            text-shadow: 0 0 5px rgba(6, 182, 212, 0.3);
+        }
+        
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #06b6d4;
+            box-shadow: 0 0 8px rgba(6, 182, 212, 0.8);
+            transition: width 0.3s ease;
+        }
+        
+        .nav-link:hover {
+            background-color: rgba(6, 182, 212, 0.1);
+            transform: translateY(-2px);
+        }
+        
+        .nav-link:hover::after,
+        .nav-link.active::after {
+            width: 80%;
+        }
+        
+        .nav-link.active {
+            color: #06b6d4 !important;
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+            background-color: rgba(6, 182, 212, 0.15);
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.3);
+        }
+        
+        /* 添加导航栏固定效果 */
+        .navbar-fixed {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* 轮播图样式 */
+        .swiper {
+            width: 100%;
+            height: 500px;
+            padding: 30px 0;
+            overflow: visible;
+        }
+        .swiper-slide {
+            width: 500px;
+            height: 500px;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            transform-style: preserve-3d;
+        }
+        .swiper-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 20px;
+        }
+        .swiper-slide-content {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 30px;
+            background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+            color: white;
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+        }
+        .swiper-slide-content h2 {
+            font-size: 2rem;
+        }
+        .swiper-slide-content p {
+            font-size: 1rem;
+            margin-top: 0.75rem;
+        }
+        .swiper-button-next,
+        .swiper-button-prev {
+            color: white;
+            background: rgba(255, 255, 255, 0.1);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            backdrop-filter: blur(5px);
+        }
+        .swiper-button-next:after,
+        .swiper-button-prev:after {
+            font-size: 18px;
+        }
+        .swiper-pagination-bullet {
+            background: white;
+            opacity: 0.5;
+        }
+        .swiper-pagination-bullet-active {
+            opacity: 1;
+            background: #06b6d4;
+        }
+        .tech-text {
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        .main-content {
+            margin-top: 2rem;
+        }
+        /* 网格背景 */
+        body {
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #111827;
+        }
+        /* 添加新的表单样式 */
+        .form-group {
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #e2e8f0;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        .form-control:focus {
+            outline: none;
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        .form-control::placeholder {
+            color: rgba(255, 255, 255, 0.4);
+        }
+        .invalid-feedback {
+            display: none;
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+        .was-validated .form-control:invalid ~ .invalid-feedback {
+            display: block;
+        }
+        .was-validated .form-control:invalid {
+            border-color: #ef4444;
+        }
+        .form-control:focus + .form-label {
+            color: #06b6d4;
+        }
+        .input-icon {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.4);
+            pointer-events: none;
+        }
+        .form-control:focus ~ .input-icon {
+            color: #06b6d4;
+        }
+        /* 添加动画效果 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        /* 添加错误标注样式 */
+        .error-highlight {
+            border-color: #ef4444 !important;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2) !important;
+            animation: shake 0.5s ease-in-out;
+        }
+        .error-message {
+            color: #ef4444;
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+            display: none;
+        }
+        .error-message.show {
+            display: block;
+        }
+        .error-icon {
+            position: absolute;
+            right: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #ef4444;
+            display: none;
+        }
+        .error-icon.show {
+            display: block;
+        }
+        /* 添加选择框样式 */
+        .form-control[type="select"] {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='white' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14L2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            padding-right: 2.5rem;
+        }
+        .form-control:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+        .grid-cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+        /* 选择框选项样式 */
+        select.form-control {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        select.form-control option {
+            background-color: #1a1a2e;
+            color: #ffffff;
+            padding: 8px;
+        }
+        select.form-control:focus {
+            background-color: rgba(255, 255, 255, 0.15);
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+        }
+        select.form-control:hover:not(:disabled) {
+            background-color: rgba(255, 255, 255, 0.15);
+        }
+        /* 选择框悬停效果 */
+        select.form-control option:hover {
+            background-color: #06b6d4;
+            color: #ffffff;
+        }
+        /* 选择框选中项样式 */
+        select.form-control option:checked {
+            background-color: #06b6d4;
+            color: #ffffff;
+        }
+        /* 添加加载动画样式 */
+        .loading-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 8px solid rgba(255, 255, 255, 0.1);
+            border-top: 8px solid #3498db;
+            border-radius: 50%;
+            animation: spin 3s linear infinite; /* Increased duration from 1.5s to 3s */
+            margin-bottom: 20px;
+        }
+
+        .loading-text {
+            color: white;
+            font-size: 1.5rem;
+            text-align: center;
+            animation: pulse 3s infinite; /* Increased duration from 1.5s to 3s */
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        /* 优化结果展示界面 */
+        .result-container {
+            display: none !important;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(26, 26, 46, 0.95);
+            padding: 2.5rem;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            max-width: 90%;
+            width: 700px;
+            animation: fadeIn 0.5s ease-in-out;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-title {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #ffffff;
+            text-align: center;
+            flex: 1;
+            text-shadow: 0 0 10px rgba(52, 152, 219, 0.5);
+        }
+
+        .result-content {
+            margin-bottom: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .result-item {
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 1.5rem;
+            padding: 1.5rem;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            animation: slideIn 0.5s ease-out;
+            transition: all 0.3s;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, transparent, rgba(52, 152, 219, 0.1), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s;
+        }
+
+        .result-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.3);
+            border-color: rgba(52, 152, 219, 0.3);
+        }
+
+        .result-item:hover::before {
+            transform: translateX(100%);
+        }
+
+        .result-label {
+            font-weight: bold;
+            color: #3498db;
+            margin-bottom: 0.8rem;
+            font-size: 1.1rem;
+            text-shadow: 0 0 5px rgba(52, 152, 219, 0.3);
+        }
+
+        .result-value {
+            color: #ffffff;
+            line-height: 1.6;
+            font-size: 1.2rem;
+        }
+
+        .result-actions {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 1rem;
+        }
+
+        .action-btn {
+            padding: 0.8rem 2rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1.1rem;
+            font-weight: bold;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .confirm-btn {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.3);
+        }
+
+        .confirm-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.4);
+        }
+
+        .return-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .return-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+
+        /* 添加科技感装饰 */
+        .tech-decoration {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .tech-decoration::before,
+        .tech-decoration::after {
+            content: '';
+            position: absolute;
+            width: 2px;
+            height: 20px;
+            background: rgba(52, 152, 219, 0.3);
+            animation: blink 1.5s infinite;
+        }
+
+        .tech-decoration::before {
+            top: 10px;
+            left: 10px;
+        }
+
+        .tech-decoration::after {
+            bottom: 10px;
+            right: 10px;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        /* 添加识别进度动画 */
+        .progress-container {
+            width: 100%;
+            max-width: 300px;
+            margin: 20px auto;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress {
+            width: 0%;
+            height: 100%;
+            background: #3498db;
+            animation: progress 4s ease-in-out infinite; /* Increased duration from 2s to 4s */
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 100%; }
+            100% { width: 0%; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translate(-50%, -60%); }
+            to { opacity: 1; transform: translate(-50%, -50%); }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* 添加登录模块样式 */
+        .login-button {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 0.5rem 1.25rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        .login-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .login-dialog {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(26, 26, 46, 0.95);
+            padding: 2rem;
+            border-radius: 1rem;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            animation: fadeIn 0.3s ease-out;
+        }
+        
+        .login-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 999;
+            animation: fadeIn 0.2s ease-out;
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        
+        .login-title {
+            font-size: 1.75rem;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+        
+        .login-close {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: none;
+            border: none;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 1.25rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        
+        .login-close:hover {
+            color: white;
+        }
+        
+        .login-form-group {
+            margin-bottom: 1.25rem;
+        }
+        
+        .login-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.875rem;
+        }
+        
+        .login-input {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.5rem;
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .login-input:focus {
+            outline: none;
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.2);
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .login-options {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            font-size: 0.875rem;
+        }
+        
+        .login-remember {
+            display: flex;
+            align-items: center;
+        }
+        
+        .login-checkbox {
+            margin-right: 0.5rem;
+            cursor: pointer;
+        }
+        
+        .login-forgot {
+            color: #06b6d4;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+        
+        .login-forgot:hover {
+            opacity: 0.8;
+        }
+        
+        .login-submit {
+            width: 100%;
+            padding: 0.75rem;
+            background: #06b6d4;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .login-submit:hover {
+            background: #0891b2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(6, 182, 212, 0.3);
+        }
+        
+        .login-divider {
+            display: flex;
+            align-items: center;
+            margin: 1.5rem 0;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.875rem;
+        }
+        
+        .login-divider::before,
+        .login-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .login-divider::before {
+            margin-right: 1rem;
+        }
+        
+        .login-divider::after {
+            margin-left: 1rem;
+        }
+        
+        .login-social {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .login-social-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+        }
+        
+        .login-social-btn:hover {
+            transform: translateY(-3px);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .login-register {
+            text-align: center;
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .login-register a {
+            color: #06b6d4;
+            text-decoration: none;
+            margin-left: 0.25rem;
+            transition: opacity 0.2s;
+        }
+        
+        .login-register a:hover {
+            opacity: 0.8;
+        }
+
+        /* 添加验证码相关样式 */
+        .verification-group {
+            margin-bottom: 15px;
+        }
+
+        .verification-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .verification-input {
+            flex: 1;
+        }
+
+        .verification-btn {
+            padding: 8px 15px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+            transition: all 0.3s;
+        }
+
+        .verification-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .verification-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* 注册对话框与登录对话框共用样式 */
+        #registerDialog {
+            display: none;
+        }
+
+        #registerOverlay {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- 导航栏占位 -->
+    <div style="height: 4rem;"></div>
+    <!-- 导航栏 -->
+    <nav class="gradient-bg text-white shadow-lg fixed w-full z-50 top-0 navbar-fixed">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="text-2xl font-bold tech-text">适老化无障碍环境数字设计与服务平台</div>
+                <div class="flex items-center space-x-8">
+                <div class="hidden md:flex space-x-8">
+                        <a href="#home" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium nav-link">首页</a>
+                        <a href="#upload" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium nav-link active">信息上传</a>
+                        <a href="#daily-news" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium nav-link">每日热点</a>
+                        <a href="#about" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium nav-link">关于我们</a>
+                        <a href="#contact" class="text-cyan-400 hover:text-cyan-300 transition-colors font-medium nav-link">联系我们</a>
+                    </div>
+                    <div class="relative">
+                        <button id="loginBtn" class="login-button">
+                            <i class="fas fa-user mr-2"></i>登录/注册
+                        </button>
+                        <!-- 用户菜单下拉框 -->
+                        <div id="userDropdown" class="absolute right-0 mt-2 w-48 bg-gray-900 rounded-md shadow-lg py-1 z-50 hidden">
+                            <a href="/profile" id="viewProfileBtn" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white">
+                                <i class="fas fa-id-card mr-2"></i>查看个人信息
+                            </a>
+                            <a href="/my-orders" id="viewOrdersBtn" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white">
+                                <i class="fas fa-shopping-bag mr-2"></i>我的订单
+                            </a>
+                            <a href="#" id="logoutBtn" class="block px-4 py-2 text-sm text-gray-300 hover:bg-gray-800 hover:text-white">
+                                <i class="fas fa-sign-out-alt mr-2"></i>退出登录
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 轮播图部分 -->
+    <div id="home" class="swiper mt-16">
+        <div class="swiper-wrapper">
+            <div class="swiper-slide">
+                <img src="{{ url_for('static', filename='images/banner1.jpg') }}" alt="智能适老化解决方案">
+                <div class="swiper-slide-content">
+                    <h2 class="text-2xl font-bold tech-text">智能适老化解决方案</h2>
+                    <p class="mt-2 text-sm text-gray-300">为老年人提供全方位的无障碍环境设计服务</p>
+                </div>
+            </div>
+            <div class="swiper-slide">
+                <img src="{{ url_for('static', filename='images/banner2.jpg') }}" alt="数字化适老服务">
+                <div class="swiper-slide-content">
+                    <h2 class="text-2xl font-bold tech-text">数字化适老服务</h2>
+                    <p class="mt-2 text-sm text-gray-300">运用前沿科技，打造智慧养老新体验</p>
+                </div>
+            </div>
+            <div class="swiper-slide">
+                <img src="{{ url_for('static', filename='images/banner3.jpg') }}" alt="无障碍环境设计">
+                <div class="swiper-slide-content">
+                    <h2 class="text-2xl font-bold tech-text">无障碍环境设计</h2>
+                    <p class="mt-2 text-sm text-gray-300">专业团队，为您打造安全舒适的生活空间</p>
+                </div>
+            </div>
+            <div class="swiper-slide">
+                <img src="{{ url_for('static', filename='images/banner4.jpg') }}" alt="智慧养老服务">
+                <div class="swiper-slide-content">
+                    <h2 class="text-2xl font-bold tech-text">智慧养老服务</h2>
+                    <p class="mt-2 text-sm text-gray-300">打造全方位的智慧养老服务体系</p>
+                </div>
+            </div>
+            <div class="swiper-slide">
+                <img src="{{ url_for('static', filename='images/banner5.jpg') }}" alt="适老化改造">
+                <div class="swiper-slide-content">
+                    <h2 class="text-2xl font-bold tech-text">适老化改造</h2>
+                    <p class="mt-2 text-sm text-gray-300">专业的适老化环境改造解决方案</p>
+                </div>
+            </div>
+        </div>
+        <div class="swiper-pagination"></div>
+        <div class="swiper-button-next"></div>
+        <div class="swiper-button-prev"></div>
+    </div>
+
+    <!-- 主要内容区域 -->
+    <main class="container mx-auto px-6 py-8" style="margin-top: 5rem;">
+        <!-- 搜索上传模块 -->
+        <div id="upload" class="max-w-4xl mx-auto glass-effect rounded-xl p-8 mt-8 tech-border">
+            <h2 class="text-3xl font-bold text-white mb-6 tech-text">信息上传</h2>
+            <form class="space-y-6" id="uploadForm" onsubmit="return false;">
+                <!-- 基本信息部分 -->
+                <div class="row g-4">
+                    <!-- 删除姓名、年龄、地址和联系电话字段 -->
+                </div>
+
+                <!-- 图片上传部分 -->
+                <div class="mt-6">
+                    <label class="block text-gray-300 mb-2">上传图片</label>
+                    <div class="border-2 border-dashed border-gray-700 rounded-lg p-8 text-center tech-border" id="dropZone">
+                        <div class="space-y-4">
+                            <svg class="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
+                                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            <div class="text-gray-400">
+                                点击或拖拽文件到此处上传（支持多张图片）
+                            </div>
+                            <input type="file" id="imageInput" name="image" class="hidden" accept="image/*" multiple>
+                        </div>
+                    </div>
+                    <!-- 添加图片预览区域 -->
+                    <div id="imagePreview" class="mt-4 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                        <!-- 预览图片将在这里动态添加 -->
+                    </div>
+                </div>
+
+                <!-- 提交按钮 -->
+                <div class="flex justify-end mt-8">
+                    <button type="button" id="submitBtn" class="bg-cyan-600 text-white px-8 py-3 rounded-lg hover:bg-cyan-700 transition-colors">
+                        提交识别
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- 每日热点模块 -->
+        <div id="daily-news" class="max-w-4xl mx-auto glass-effect rounded-xl p-8 mt-16 tech-border">
+            <h2 class="text-3xl font-bold text-white mb-6 tech-text">每日热点</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 热点新闻项 -->
+                <div class="bg-opacity-10 bg-white rounded-lg p-5 hover:bg-opacity-20 transition-all duration-300 transform hover:-translate-y-1 tech-border">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-24 h-24 rounded-md overflow-hidden mr-4 tech-border">
+                            <img src="{{ url_for('static', filename='images/bb1.png') }}" alt="智能家居新闻" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2 tech-text">智能家居助力老年人生活</h3>
+                            <p class="text-gray-300 text-sm mb-2">最新智能家居技术如何提升老年人的居家生活质量与安全</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-cyan-400">2025-04-24</span>
+                                <a href="#" class="text-cyan-400 text-sm hover:underline">查看详情</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-opacity-10 bg-white rounded-lg p-5 hover:bg-opacity-20 transition-all duration-300 transform hover:-translate-y-1 tech-border">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-24 h-24 rounded-md overflow-hidden mr-4 tech-border">
+                            <img src="{{ url_for('static', filename='images/canchu.jpg') }}" alt="适老化改造政策" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2 tech-text">哈尔滨发布适老化改造新政策</h3>
+                            <p class="text-gray-300 text-sm mb-2">哈尔滨市推出新一轮适老化改造补贴政策，每户最高可获5000元补贴</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-cyan-400">2025-04-24</span>
+                                <a href="#" class="text-cyan-400 text-sm hover:underline">查看详情</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-opacity-10 bg-white rounded-lg p-5 hover:bg-opacity-20 transition-all duration-300 transform hover:-translate-y-1 tech-border">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-24 h-24 rounded-md overflow-hidden mr-4 tech-border">
+                            <img src="{{ url_for('static', filename='images/chuu.png') }}" alt="健康监测设备" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2 tech-text">最新健康监测设备推荐</h3>
+                            <p class="text-gray-300 text-sm mb-2">适合老年人使用的健康监测设备盘点，让健康管理更简单</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-cyan-400">2025-04-24</span>
+                                <a href="#" class="text-cyan-400 text-sm hover:underline">查看详情</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-opacity-10 bg-white rounded-lg p-5 hover:bg-opacity-20 transition-all duration-300 transform hover:-translate-y-1 tech-border">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 w-24 h-24 rounded-md overflow-hidden mr-4 tech-border">
+                            <img src="{{ url_for('static', filename='images/ciwo.jpg') }}" alt="养老服务平台" class="w-full h-full object-cover">
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-semibold mb-2 tech-text">数字化养老服务平台上线</h3>
+                            <p class="text-gray-300 text-sm mb-2">全国首个覆盖全面的数字化养老服务平台正式上线，提供一站式养老解决方案</p>
+                            <div class="flex justify-between items-center">
+                                <span class="text-xs text-cyan-400">2025-04-24</span>
+                                <a href="#" class="text-cyan-400 text-sm hover:underline">查看详情</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 text-center">
+                <a id="viewMoreNewsBtn" href="{{ url_for('news_list') }}" class="px-6 py-3 bg-cyan-700 hover:bg-cyan-600 rounded-lg inline-block transition-colors tech-text">
+                    查看更多热点 <i class="fas fa-arrow-right ml-2"></i>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer id="contact" class="gradient-bg text-white mt-16">
+        <div class="container mx-auto px-6 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4 tech-text">关于我们</h3>
+                    <p class="text-gray-300">致力于为老年人提供更好的无障碍环境设计与服务解决方案。</p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4 tech-text">联系方式</h3>
+                    <p class="text-gray-300">188-8888-8888</p>
+                    <p class="text-gray-300">88888888888@163.com</p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4 tech-text">关注我们</h3>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-300 hover:text-cyan-400 transition-colors">微信</a>
+                        <a href="#" class="text-gray-300 hover:text-cyan-400 transition-colors">微博</a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-8 pt-8 text-center text-gray-300">
+                <p>&copy; 2024 适老化无障碍环境数字设计与服务平台. 保留所有权利.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 修改加载动画容器 -->
+    <div class="loading-container" id="loadingContainer">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">正在识别中，请稍候...</div>
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 修改结果展示容器 -->
+    <div class="result-container" id="resultContainer">
+        <div class="tech-decoration"></div>
+        <div class="result-header">
+            <div class="result-title">识别结果</div>
+        </div>
+        <div class="result-content" id="resultContent">
+            <!-- 结果内容将通过JavaScript动态填充 -->
+        </div>
+        <div class="result-actions">
+            <button class="action-btn return-btn" onclick="returnToUpload()">返回</button>
+            <button class="action-btn confirm-btn" onclick="confirmResult()">确认</button>
+        </div>
+    </div>
+
+    <!-- 登录对话框 -->
+    <div id="loginOverlay" class="login-overlay"></div>
+    <div id="loginDialog" class="login-dialog">
+        <div class="login-header">
+            <h3 class="login-title">用户登录</h3>
+            <button id="loginCloseBtn" class="login-close">&times;</button>
+        </div>
+        
+        <form id="loginForm">
+            <div class="login-form-group">
+                <label for="loginUsername" class="login-label">用户名/手机号</label>
+                <input type="text" id="loginUsername" class="login-input" placeholder="请输入用户名或手机号" required>
+            </div>
+            
+            <div class="login-form-group">
+                <label for="loginPassword" class="login-label">密码</label>
+                <input type="password" id="loginPassword" class="login-input" placeholder="请输入密码" required>
+            </div>
+            
+            <div class="login-options">
+                <div class="login-remember">
+                    <input type="checkbox" id="loginRemember" class="login-checkbox">
+                    <label for="loginRemember">记住我</label>
+                </div>
+                <a href="#" class="login-forgot">忘记密码?</a>
+            </div>
+            
+            <button type="submit" class="login-submit">登录</button>
+            
+            <div class="login-divider">或通过其他方式登录</div>
+            
+            <div class="login-social">
+                <a href="#" class="login-social-btn" title="微信登录">
+                    <i class="fab fa-weixin"></i>
+                </a>
+                <a href="#" class="login-social-btn" title="QQ登录">
+                    <i class="fab fa-qq"></i>
+                </a>
+                <a href="#" class="login-social-btn" title="微博登录">
+                    <i class="fab fa-weibo"></i>
+                </a>
+            </div>
+            
+            <div class="login-register">
+                还没有账号? <a href="#" id="showRegisterBtn">立即注册</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 注册对话框 -->
+    <div id="registerOverlay" class="login-overlay"></div>
+    <div id="registerDialog" class="login-dialog">
+        <div class="login-header">
+            <h3 class="login-title">用户注册</h3>
+            <button id="registerCloseBtn" class="login-close">&times;</button>
+        </div>
+        
+        <form id="registerForm">
+            <div class="login-form-group">
+                <label for="registerPhone" class="login-label">手机号</label>
+                <input type="text" id="registerPhone" class="login-input" placeholder="请输入11位手机号码" required>
+            </div>
+            
+            <div class="login-form-group verification-group">
+                <label for="verificationCode" class="login-label">验证码</label>
+                <div class="verification-container">
+                    <input type="text" id="verificationCode" class="login-input verification-input" placeholder="请输入验证码" required>
+                    <button type="button" id="sendCodeBtn" class="verification-btn">发送验证码</button>
+                </div>
+            </div>
+            
+            <div class="login-form-group">
+                <label for="registerPassword" class="login-label">设置密码</label>
+                <input type="password" id="registerPassword" class="login-input" placeholder="请设置密码（至少6位）" required>
+            </div>
+            
+            <div class="login-form-group">
+                <label for="confirmPassword" class="login-label">确认密码</label>
+                <input type="password" id="confirmPassword" class="login-input" placeholder="请再次输入密码" required>
+            </div>
+            
+            <button type="submit" class="login-submit">注册</button>
+            
+            <div class="login-divider">已有账号?</div>
+            
+            <div class="login-register">
+                <a href="#" id="showLoginBtn">返回登录</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 添加Bootstrap JS库 -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- 页面脚本 -->
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script>
+        // Add a global array to store selected files cumulatively
+        let selectedFiles = [];
+
+        // 调试日志函数
+        function logDebug(message) {
+            const timestamp = new Date().toISOString();
+            console.log(`[${timestamp}] ${message}`);
+        }
+
+        // 检查用户是否已登录
+        function isUserLoggedIn() {
+            // 检查页面上的登录状态指示
+            const loginBtn = document.getElementById('loginBtn');
+            // 如果登录按钮文字不是"登录/注册"，则认为用户已登录
+            if (loginBtn && loginBtn.innerText !== '登录/注册') {
+                return true;
+            }
+            
+            // 检查localStorage中是否有用户信息
+            const userInfo = localStorage.getItem('userInfo');
+            return userInfo && userInfo !== 'null';
+        }
+        
+        // 关闭登录框
+        function closeLoginDialog() {
+            const loginDialog = document.getElementById('loginDialog');
+            const loginOverlay = document.getElementById('loginOverlay');
+            loginDialog.style.display = 'none';
+            loginOverlay.style.display = 'none';
+            document.body.style.overflow = ''; // 恢复背景滚动
+        }
+        
+        // 关闭注册框
+        function closeRegisterDialog() {
+            const registerDialog = document.getElementById('registerDialog');
+            const registerOverlay = document.getElementById('registerOverlay');
+            registerDialog.style.display = 'none';
+            registerOverlay.style.display = 'none';
+            document.body.style.overflow = ''; // 恢复背景滚动
+        }
+        
+        // 显示/隐藏用户下拉菜单
+        function toggleUserDropdown() {
+            const dropdown = document.getElementById('userDropdown');
+            if (dropdown.classList.contains('hidden')) {
+                dropdown.classList.remove('hidden');
+            } else {
+                dropdown.classList.add('hidden');
+            }
+        }
+        
+        // 退出登录
+        function logout() {
+            // 发送退出请求到后端
+            fetch('/api/logout', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                credentials: 'include' // 包含凭证
+            })
+            .then(response => response.json())
+            .then(data => {
+                // 无论成功与否，都重置UI状态
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.innerHTML = '<i class="fas fa-user mr-2"></i>登录/注册';
+                
+                // 隐藏下拉菜单
+                document.getElementById('userDropdown').classList.add('hidden');
+                
+                // 清除会话存储
+                sessionStorage.removeItem('userLoggedIn');
+                sessionStorage.removeItem('userId');
+                sessionStorage.removeItem('username');
+                
+                // 提示用户
+                alert('您已成功退出登录');
+                
+                // 刷新页面
+                // window.location.reload();
+            })
+            .catch(error => {
+                console.error('退出登录失败:', error);
+                alert('退出登录请求失败，但已在本地退出');
+                
+                // 仍然重置UI状态
+                const loginBtn = document.getElementById('loginBtn');
+                loginBtn.innerHTML = '<i class="fas fa-user mr-2"></i>登录/注册';
+                
+                // 清除会话存储
+                sessionStorage.removeItem('userLoggedIn');
+                sessionStorage.removeItem('userId');
+                sessionStorage.removeItem('username');
+                
+                // 隐藏下拉菜单
+                document.getElementById('userDropdown').classList.add('hidden');
+            });
+        }
+        
+        // 在页面完全加载后执行所有初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            logDebug('DOM完全加载，开始初始化页面功能...');
+            
+            // 登录模块功能初始化
+            const loginBtn = document.getElementById('loginBtn');
+            const loginDialog = document.getElementById('loginDialog');
+            const loginOverlay = document.getElementById('loginOverlay');
+            const loginCloseBtn = document.getElementById('loginCloseBtn');
+            const loginForm = document.getElementById('loginForm');
+            
+            const registerDialog = document.getElementById('registerDialog');
+            const registerOverlay = document.getElementById('registerOverlay');
+            const registerCloseBtn = document.getElementById('registerCloseBtn');
+            const registerForm = document.getElementById('registerForm');
+            const showRegisterBtn = document.getElementById('showRegisterBtn');
+            const showLoginBtn = document.getElementById('showLoginBtn');
+            const sendCodeBtn = document.getElementById('sendCodeBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const viewProfileBtn = document.getElementById('viewProfileBtn');
+            const viewOrdersBtn = document.getElementById('viewOrdersBtn');
+            
+            // 处理"我的订单"链接点击
+            if (viewOrdersBtn) {
+                viewOrdersBtn.addEventListener('click', function(event) {
+                    // 如果用户未登录，阻止默认行为并显示登录框
+                    if (!isUserLoggedIn()) {
+                        event.preventDefault();
+                        logDebug('用户未登录，显示登录对话框');
+                        // 打开登录对话框
+                        loginDialog.style.display = 'block';
+                        loginOverlay.style.display = 'block';
+                        document.body.style.overflow = 'hidden'; // 防止背景滚动
+                        
+                        // 提示用户先登录
+                        alert('请先登录后再查看您的订单');
+                    }
+                    // 如果已登录则使用默认行为（链接跳转）
+                });
+            }
+            
+            // 用户头像点击事件（显示/隐藏下拉菜单）
+            loginBtn.addEventListener('click', function(e) {
+                if (isUserLoggedIn()) {
+                    // 如果已登录，则切换下拉菜单
+                    toggleUserDropdown();
+                } else {
+                    // 如果未登录，则显示登录对话框
+                    loginDialog.style.display = 'block';
+                    loginOverlay.style.display = 'block';
+                    document.body.style.overflow = 'hidden'; // 防止背景滚动
+                }
+            });
+            
+            // 退出登录按钮点击事件
+            logoutBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                logout();
+            });
+            
+            // 查看个人信息按钮点击事件
+            viewProfileBtn.addEventListener('click', function(e) {
+                // 让它使用自然导航到/profile，无需额外代码
+            });
+            
+            // 点击页面其他地方关闭下拉菜单
+            document.addEventListener('click', function(e) {
+                const userDropdown = document.getElementById('userDropdown');
+                // 如果点击的不是登录按钮和下拉菜单，且下拉菜单是可见的，则隐藏下拉菜单
+                if (!loginBtn.contains(e.target) && 
+                    !userDropdown.contains(e.target) && 
+                    !userDropdown.classList.contains('hidden')) {
+                    userDropdown.classList.add('hidden');
+                }
+            });
+            
+            // 切换到注册页面
+            showRegisterBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                loginDialog.style.display = 'none';
+                registerDialog.style.display = 'block';
+                registerOverlay.style.display = 'block';
+            });
+            
+            // 切换到登录页面
+            showLoginBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                registerDialog.style.display = 'none';
+                loginDialog.style.display = 'block';
+                loginOverlay.style.display = 'block';
+            });
+            
+            loginCloseBtn.addEventListener('click', closeLoginDialog);
+            loginOverlay.addEventListener('click', closeLoginDialog);
+            registerCloseBtn.addEventListener('click', closeRegisterDialog);
+            registerOverlay.addEventListener('click', closeRegisterDialog);
+            
+            // 添加登录表单提交事件
+            loginForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const username = document.getElementById('loginUsername').value;
+                const password = document.getElementById('loginPassword').value;
+                const remember = document.getElementById('loginRemember')?.checked || true; // 默认记住登录
+                
+                if (username.trim() === '') {
+                    alert('请输入用户名/手机号');
+                    return;
+                }
+                
+                if (password.trim() === '') {
+                    alert('请输入密码');
+                    return;
+                }
+                
+                // 添加加载提示
+                const submitButton = this.querySelector('.login-submit');
+                const originalText = submitButton.textContent;
+                submitButton.disabled = true;
+                submitButton.textContent = '登录中...';
+                
+                // 发送登录请求到后端
+                fetch('/api/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({
+                        username: username,
+                        password: password,
+                        remember: remember
+                    }),
+                    credentials: 'same-origin' // 确保在同源请求中发送cookie
+                })
+                .then(response => {
+                    // 检查响应状态
+                    if (!response.ok) {
+                        return response.json().then(errData => {
+                            throw new Error(errData.error || `服务器返回错误 (${response.status})`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        // 登录成功，保存用户信息到localStorage作为备份
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                        localStorage.setItem('isLoggedIn', 'true');
+                        
+                        // 显示成功消息
+                        showToast('登录成功', 'success');
+                        
+                        // 关闭登录模态框
+                        const loginModal = document.getElementById('loginModal');
+                        if (loginModal) {
+                            const bsModal = bootstrap.Modal.getInstance(loginModal);
+                            if (bsModal) {
+                                bsModal.hide();
+                            }
+                        }
+                        
+                        // 刷新页面或重定向
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1000);
+                    } else {
+                        throw new Error(data.error || '登录失败，请重试');
+                    }
+                })
+                .catch(error => {
+                    // 恢复按钮状态
+                    submitButton.disabled = false;
+                    submitButton.textContent = originalText;
+                    
+                    // 显示错误消息
+                    showToast(error.message, 'danger');
+                    console.error('登录错误:', error);
+                });
+            });
+            
+            // 添加注册表单提交事件
+            registerForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const phone = document.getElementById('registerPhone').value;
+                const verificationCode = document.getElementById('verificationCode').value;
+                const password = document.getElementById('registerPassword').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                
+                // 表单验证
+                const phonePattern = /^1[3-9]\d{9}$/;
+            if (!phonePattern.test(phone)) {
+                    alert('请输入有效的手机号码');
+                    return;
+                }
+                
+                if (verificationCode.trim() === '') {
+                    alert('请输入验证码');
+                    return;
+                }
+                
+                if (password.length < 6) {
+                    alert('密码长度至少为6位');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    alert('两次输入的密码不一致');
+                    return;
+                }
+                
+                // 发送注册请求到后端
+                fetch('/api/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        phone: phone,
+                        code: verificationCode,
+                        password: password
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert('注册失败: ' + data.error);
+                    } else {
+                        alert('注册成功! 请使用新账号登录');
+                        
+                        // 切换到登录页面
+                        registerDialog.style.display = 'none';
+                        loginDialog.style.display = 'block';
+                        
+                        // 自动填充手机号
+                        document.getElementById('loginUsername').value = phone;
+                    }
+                })
+                .catch(error => {
+                    alert('注册请求失败: ' + error.message);
+                });
+            });
+            
+            // 发送验证码功能
+            sendCodeBtn.addEventListener('click', function() {
+                const phone = document.getElementById('registerPhone').value;
+                const phonePattern = /^1[3-9]\d{9}$/;
+                
+                if (!phonePattern.test(phone)) {
+                    alert('请输入有效的手机号码');
+                    return;
+                }
+
+                // 禁用按钮并开始倒计时
+                let countdown = 60;
+                sendCodeBtn.disabled = true;
+                sendCodeBtn.textContent = `重新发送(${countdown}s)`;
+                
+                const timer = setInterval(() => {
+                    countdown--;
+                    sendCodeBtn.textContent = `重新发送(${countdown}s)`;
+                    
+                    if (countdown <= 0) {
+                        clearInterval(timer);
+                        sendCodeBtn.disabled = false;
+                        sendCodeBtn.textContent = '发送验证码';
+                    }
+                }, 1000);
+                
+                // 发送验证码请求到后端
+                fetch('/api/send_verification_code', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ phone: phone })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        alert('验证码发送失败: ' + data.error);
+                        // 如果发送失败，重置倒计时
+                        clearInterval(timer);
+                        sendCodeBtn.disabled = false;
+                        sendCodeBtn.textContent = '发送验证码';
+                    } else {
+                        alert('验证码已发送，请查收');
+                    }
+                })
+                .catch(error => {
+                    alert('发送验证码请求失败: ' + error.message);
+                    // 如果请求失败，重置倒计时
+                    clearInterval(timer);
+                    sendCodeBtn.disabled = false;
+                    sendCodeBtn.textContent = '发送验证码';
+                });
+            });
+            
+            // 初始化轮播
+            try {
+                const swiper = new Swiper('.swiper', {
+                    // 自动播放配置
+                    autoplay: {
+                        delay: 3000, // 3秒切换一次
+                        disableOnInteraction: false, // 用户操作后继续自动播放
+                    },
+                    // 循环播放
+                    loop: true,
+                    // 分页器
+                    pagination: {
+                        el: '.swiper-pagination',
+                        clickable: true,
+                    },
+                    // 前进后退按钮
+                    navigation: {
+                        nextEl: '.swiper-button-next',
+                        prevEl: '.swiper-button-prev',
+                    },
+                    // 效果
+                    effect: 'coverflow',
+                    coverflowEffect: {
+                        rotate: 30,
+                        slideShadows: false,
+                    },
+                });
+                logDebug('轮播初始化成功');
+            } catch (error) {
+                console.error('轮播初始化失败:', error);
+            }
+
+            // Add event listener for the 'View More News' button
+            const viewMoreNewsBtn = document.getElementById('viewMoreNewsBtn');
+            if (viewMoreNewsBtn) {
+                logDebug('Adding click listener to viewMoreNewsBtn');
+                viewMoreNewsBtn.addEventListener('click', function(event) {
+                    logDebug('viewMoreNewsBtn clicked');
+                    event.preventDefault(); // Prevent default link navigation
+
+                    if (isUserLoggedIn()) {
+                        logDebug('User is logged in, navigating to news page');
+                        window.location.href = this.href; // Navigate to the news page
+                    } else {
+                        logDebug('User not logged in, showing login dialog');
+                        alert('请先登录才能查看更多热点新闻');
+                        // Show the login dialog
+                        const loginDialog = document.getElementById('loginDialog');
+                        const loginOverlay = document.getElementById('loginOverlay');
+                        if (loginDialog && loginOverlay) {
+                            loginDialog.style.display = 'block';
+                            loginOverlay.style.display = 'block';
+                            document.body.style.overflow = 'hidden'; // Prevent background scrolling
+                        }
+                    }
+                });
+            } else {
+                logDebug('viewMoreNewsBtn element not found');
+            }
+
+            // 页面加载时检查登录状态
+            checkAuthStatus();
+        });
+        
+        // Setup Event Listeners for file input and drop zone
+            const imageInput = document.getElementById('imageInput');
+        const dropZone = document.getElementById('dropZone');
+            const submitBtn = document.getElementById('submitBtn');
+        const imagePreviewContainer = document.getElementById('imagePreview'); // Renamed for clarity
+
+        if (imageInput) {
+            imageInput.addEventListener('change', function(e) {
+                logDebug('文件输入改变');
+                // Add newly selected files to the list
+                appendFiles(e.target.files);
+                // Reset the input value so the same file can be selected again if removed
+                e.target.value = null; 
+            });
+        }
+
+        if (dropZone) {
+            // --- ADD CLICK LISTENER BACK --- 
+            dropZone.addEventListener('click', function() {
+                logDebug('点击上传区域，触发文件选择');
+                if (imageInput) {
+                imageInput.click();
+                } else {
+                    logDebug('错误：无法找到 imageInput 元素');
+                }
+            });
+            // --- END ADD CLICK LISTENER ---
+
+            dropZone.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                this.classList.add('border-cyan-500');
+            });
+
+            dropZone.addEventListener('dragleave', function(e) {
+                e.preventDefault();
+                this.classList.remove('border-cyan-500');
+            });
+            
+            dropZone.addEventListener('drop', function(e) {
+                e.preventDefault();
+                this.classList.remove('border-cyan-500');
+                // Add newly dropped files to the list
+                appendFiles(e.dataTransfer.files);
+            });
+        }
+
+        // Function to add files to the selectedFiles array
+        function appendFiles(newFiles) {
+            if (!newFiles || newFiles.length === 0) return;
+            
+            Array.from(newFiles).forEach(file => {
+                // Basic check for image type
+                if (file.type.match('image.*')) {
+                    // Optional: Check for duplicates if needed (based on name and size)
+                    const isDuplicate = selectedFiles.some(existingFile => 
+                        existingFile.name === file.name && existingFile.size === file.size
+                    );
+                    if (!isDuplicate) {
+                        selectedFiles.push(file);
+                    } else {
+                        logDebug(`跳过重复文件: ${file.name}`);
+                    }
+                } else {
+                     logDebug(`跳过非图片文件: ${file.name}`);
+                     // Optionally show an alert to the user
+                     // alert(`文件 "${file.name}" 不是图片，已跳过。`);
+                }
+            });
+            
+            logDebug(`当前选择的文件列表: ${selectedFiles.length} 个`);
+            updatePreview(); // Update the preview area
+        }
+
+        // Function to update the preview area based on selectedFiles
+        function updatePreview() {
+            imagePreviewContainer.innerHTML = ''; // Clear existing previews
+            
+            if (selectedFiles.length === 0) {
+                 imagePreviewContainer.classList.add('hidden');
+                 submitBtn.disabled = true;
+                    return;
+                }
+                
+            imagePreviewContainer.classList.remove('hidden');
+            submitBtn.disabled = false; // Enable submit button
+
+            selectedFiles.forEach((file, index) => {
+                const previewWrapper = document.createElement('div');
+                previewWrapper.className = 'relative p-2 border border-gray-600 rounded-lg'; // Style the wrapper
+
+                const preview = document.createElement('img');
+                preview.className = 'w-full h-24 object-cover rounded'; // Smaller preview
+                preview.alt = file.name;
+
+                const fileName = document.createElement('div');
+                fileName.className = 'text-xs text-gray-400 mt-1 truncate';
+                fileName.textContent = file.name;
+
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'absolute top-1 right-1 bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs hover:bg-red-700 focus:outline-none';
+                removeBtn.innerHTML = '&times;'; // Use times symbol for remove
+                removeBtn.setAttribute('data-file-index', index);
+                removeBtn.onclick = function() {
+                    const indexToRemove = parseInt(this.getAttribute('data-file-index'));
+                    removeFile(indexToRemove);
+                };
+
+                previewWrapper.appendChild(removeBtn);
+                previewWrapper.appendChild(preview);
+                previewWrapper.appendChild(fileName);
+                imagePreviewContainer.appendChild(previewWrapper);
+
+                // Show image preview using FileReader
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            });
+             // Add grid styling to the preview container
+             imagePreviewContainer.classList.add('grid', 'grid-cols-3', 'md:grid-cols-4', 'gap-2'); 
+        }
+        
+        // Function to remove a file from the selectedFiles array
+        function removeFile(index) {
+            if (index >= 0 && index < selectedFiles.length) {
+                logDebug(`移除文件索引: ${index}, 文件名: ${selectedFiles[index].name}`);
+                selectedFiles.splice(index, 1); // Remove the file at the given index
+                updatePreview(); // Refresh the preview display
+            }
+        }
+        
+        // 图片识别函数
+        function recognizeImage() {
+            logDebug('开始执行图片识别');
+            
+            // Use selectedFiles array instead of imageInput.files
+            if (!selectedFiles || selectedFiles.length === 0) {
+                logDebug('未选择文件');
+                alert('请选择至少一张图片');
+                return;
+            }
+            
+            // 显示加载动画
+            const loadingContainer = document.getElementById('loadingContainer');
+            loadingContainer.style.display = 'flex';
+            
+            // 创建FormData对象 from selectedFiles
+            const formData = new FormData();
+            selectedFiles.forEach((file, index) => {
+                // Use a consistent key prefix like 'image'
+                formData.append(`image${index}`, file);
+                logDebug(`添加文件到FormData: image${index} - ${file.name}`);
+            });
+            
+            logDebug('准备发送识别请求，包含 ' + selectedFiles.length + ' 个文件');
+            
+            // 发送识别请求到后端
+            fetch('/api/recognize', {
+                method: 'POST',
+                body: formData,
+                credentials: 'include' // Ensure cookies (like session) are sent
+            })
+            .then(response => {
+                logDebug('收到服务器响应: ' + response.status);
+                if (!response.ok) {
+                     // Check for specific login error from backend
+                    return response.json().then(data => {
+                        if (response.status === 401 && data.need_login) {
+                             alert(data.error || '请先登录再进行操作');
+                             // Optionally redirect to login or show login modal
+                             // showLoginModal(); // Assuming you have a function for this
+                             throw new Error('需要登录'); // Throw specific error
+                        } else {
+                        throw new Error(data.error || `服务器返回错误 (${response.status})`);
+                        }
+                    });
+                }
+                return response.json();
+            })
+            .then(data => {
+                logDebug('识别成功'); // This log is in index.html
+                console.log('识别成功，返回数据 (from index.html):', data); // Add this log
+
+                // 保存所有 recognition_record_ids 到 localStorage
+                if (data.recognition_record_ids && data.recognition_record_ids.length > 0) {
+                    localStorage.setItem('current_recognition_ids', JSON.stringify(data.recognition_record_ids));
+                    console.log('保存所有 recognition_record_ids 到 localStorage (from index.html):', data.recognition_record_ids);
+                } else if (data.recognition_ids && data.recognition_ids.length > 0) { // 兼容旧的字段名
+                    localStorage.setItem('current_recognition_ids', JSON.stringify(data.recognition_ids));
+                    console.log('保存所有 recognition_ids 到 localStorage (from index.html):', data.recognition_ids);
+                } else {
+                    console.warn('响应中未找到 recognition_record_ids 或 recognition_ids (from index.html)');
+                }
+                
+                    loadingContainer.style.display = 'none';
+                    
+                    if (data.redirect_url) {
+                    logDebug('准备跳转到结果页: ' + data.redirect_url);
+                    window.location.href = data.redirect_url; // 直接跳转
+                } else {
+                     logDebug('识别完成，但没有收到重定向URL');
+                    // 如果没有重定向URL，显示错误或结果
+                    if (data.results && data.results.length > 0) {
+                         // Optionally display results directly if no redirect
+                         // displayResult(data.results); 
+                         alert('识别完成，但无法跳转到结果页。');
+                    } else {
+                         alert('识别完成，但无法显示结果页面。');
+                    }
+                }
+            })
+            .catch(error => {
+                loadingContainer.style.display = 'none';
+                if (error.message !== '需要登录') { // Don't show generic alert if login was required
+                     logDebug('识别失败: ' + error.message);
+                     alert('识别失败: ' + error.message);
+                }
+            });
+        }
+        
+        function displayResult(data) {
+            logDebug('显示识别结果');
+            const resultContainer = document.getElementById('resultContainer');
+            const resultContent = document.getElementById('resultContent');
+            
+            // 清空之前的结果
+            resultContent.innerHTML = '';
+            
+            // 定义要显示的字段
+            const fields = [
+                { key: 'category', label: '识别结果' },
+                { key: 'confidence', label: '置信度', transform: value => (value * 100).toFixed(2) + '%' }
+            ];
+            
+            // 创建结果HTML
+            let resultHTML = '';
+            
+            // 显示所有图片的结果
+            if (Array.isArray(data)) {
+                data.forEach((item, index) => {
+                    resultHTML += `
+                    <div class="result-item mb-6">
+                        <div class="result-image">
+                            <img src="${item.image_path}" alt="${item.category || '识别图片'}" class="w-full h-48 object-cover rounded-lg" />
+                        </div>
+                        <div class="result-info mt-2">`;
+                    
+                    fields.forEach(field => {
+                        if (item[field.key] !== undefined) {
+                            const value = field.transform ? field.transform(item[field.key]) : item[field.key];
+                            resultHTML += `
+                            <div class="result-item">
+                                <span class="result-label">${field.label}:</span>
+                                <span class="result-value">${value}</span>
+                            </div>`;
+                        }
+                    });
+                    
+                    resultHTML += `
+                        </div>
+                    </div>`;
+                });
+            } else {
+                // 兼容单张图片的结果显示
+            if (data.image_path) {
+                resultHTML += `
+                <div class="result-image">
+                        <img src="${data.image_path}" alt="${data.category || '识别图片'}" class="w-full h-48 object-cover rounded-lg" />
+                </div>`;
+            }
+            
+            resultHTML += '<div class="result-info">';
+            fields.forEach(field => {
+                if (data[field.key] !== undefined) {
+                    const value = field.transform ? field.transform(data[field.key]) : data[field.key];
+                    resultHTML += `
+                    <div class="result-item">
+                        <span class="result-label">${field.label}:</span>
+                        <span class="result-value">${value}</span>
+                    </div>`;
+                }
+            });
+            resultHTML += '</div>';
+            }
+            
+            resultContent.innerHTML = resultHTML;
+            resultContainer.classList.remove('hidden');
+        }
+                // --- ADD SUBMIT BUTTON LISTENER (Placed here for certainty) ---
+                const submitBtnGlobal = document.getElementById('submitBtn');
+        if (submitBtnGlobal) {
+            submitBtnGlobal.addEventListener('click', function() {
+                logDebug('提交按钮点击');
+                // 首先检查用户是否已登录
+                if (!isUserLoggedIn()) {
+                    logDebug('用户未登录，显示登录对话框');
+                    // 打开登录对话框
+                    const loginDialog = document.getElementById('loginDialog');
+                    const loginOverlay = document.getElementById('loginOverlay');
+                    loginDialog.style.display = 'block';
+                    loginOverlay.style.display = 'block';
+                    document.body.style.overflow = 'hidden'; // 防止背景滚动
+
+                    // 提示用户先登录
+                    alert('请先登录再上传图片');
+                    return;
+                }
+
+                // 检查是否选择了文件 (使用 selectedFiles)
+                if (!selectedFiles || selectedFiles.length === 0) {
+                    logDebug('未选择文件');
+                    alert('请选择至少一张图片');
+                    return;
+                }
+
+                // 处理上传和识别逻辑
+                recognizeImage();
+            });
+        } else {
+            logDebug('错误: 页面加载后仍无法找到 submitBtn 元素');
+        }
+        // --- END ADD SUBMIT BUTTON LISTENER ---
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+        // **新增：清除需要初始化的 localStorage 数据**
+        // 例如清除合并结果和选中房间（根据业务需求决定）
+        localStorage.removeItem('combinedResults');
+        localStorage.removeItem('selectedRooms');
+        localStorage.removeItem('currentRoomIndex');
+        localStorage.removeItem('recognitionResults');
+        localStorage.removeItem('layoutSelections');
+    });
+
+    // 页面加载时检查登录状态
+    function checkAuthStatus() {
+        fetch('/api/check-auth', {
+            method: 'GET',
+            credentials: 'same-origin',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.authenticated) {
+                // 用户已登录，更新UI
+                const loginBtn = document.getElementById('loginBtn');
+                if (loginBtn) {
+                    const displayName = data.user.username;
+                    loginBtn.innerHTML = `<i class="fas fa-user mr-2"></i>${displayName}`;
+                    
+                    // 修改登录按钮行为，点击后显示用户菜单而不是登录框
+                    loginBtn.onclick = function(e) {
+                        e.preventDefault();
+                        // 这里可以实现显示用户菜单的逻辑
+                        // 例如：显示一个包含"个人中心"、"我的订单"、"退出登录"等选项的下拉菜单
+                    };
+                }
+                
+                // 存储用户信息到localStorage作为备份
+                localStorage.setItem('user', JSON.stringify(data.user));
+                localStorage.setItem('isLoggedIn', 'true');
+            } else {
+                // 用户未登录，确保UI显示正确的登录状态
+                localStorage.removeItem('user');
+                localStorage.removeItem('isLoggedIn');
+            }
+        })
+        .catch(error => {
+            console.error('检查登录状态出错:', error);
+        });
+    }
+
+    // 页面加载完成后立即检查登录状态
+    checkAuthStatus();
+
+    // 添加导航栏高亮功能
+    function updateActiveNavLink() {
+        // 获取所有导航链接和对应的部分
+        const sections = ['home', 'upload', 'daily-news', 'about', 'contact'];
+        const navLinks = document.querySelectorAll('.nav-link');
+        
+        // 获取当前滚动位置
+        const scrollPosition = window.scrollY + 100; // 添加偏移量以提前高亮
+        
+        // 遍历所有部分，检查当前滚动位置
+        sections.forEach((sectionId, index) => {
+            const section = document.getElementById(sectionId);
+            if (section) {
+                const sectionTop = section.offsetTop;
+                const sectionBottom = sectionTop + section.offsetHeight;
+                
+                // 如果当前滚动位置在该部分内，则高亮对应的导航链接
+                if (scrollPosition >= sectionTop && scrollPosition < sectionBottom) {
+                    // 移除所有导航链接的active类
+                    navLinks.forEach(link => link.classList.remove('active'));
+                    // 为当前部分的导航链接添加active类
+                    navLinks[index].classList.add('active');
+                }
+            }
+        });
+        
+        // 导航栏滚动效果
+        const navbar = document.querySelector('nav');
+        if (window.scrollY > 100) {
+            navbar.classList.add('scrolled');
+            navbar.style.background = 'rgba(26, 26, 46, 0.95)';
+            navbar.style.boxShadow = '0 4px 20px rgba(0, 0, 0, 0.6)';
+        } else {
+            navbar.classList.remove('scrolled');
+            navbar.style.background = '';
+            navbar.style.boxShadow = '';
+        }
+    }
+    
+    // 添加滚动事件监听器
+    window.addEventListener('scroll', updateActiveNavLink);
+    
+    // 页面加载时初始化导航高亮
+    window.addEventListener('load', updateActiveNavLink);
+    
+    // 添加导航链接平滑滚动效果
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            const targetId = this.getAttribute('href').substring(1);
+            const targetSection = document.getElementById(targetId);
+            
+            if (targetSection) {
+                window.scrollTo({
+                    top: targetSection.offsetTop - 80, // 减去导航栏高度
+                    behavior: 'smooth'
+                });
+                
+                // 更新URL但不刷新页面
+                history.pushState(null, null, `#${targetId}`);
+                
+                // 手动更新导航高亮
+                document.querySelectorAll('.nav-link').forEach(navLink => {
+                    navLink.classList.remove('active');
+                });
+                this.classList.add('active');
+            }
+        });
+    });
+
+    // 添加一个显示toast消息的函数
+    function showToast(message, type = 'info') {
+        // 创建toast元素
+        const toastContainer = document.getElementById('toastContainer');
+        if (!toastContainer) {
+            // 如果容器不存在，创建一个
+            const container = document.createElement('div');
+            container.id = 'toastContainer';
+            container.style.position = 'fixed';
+            container.style.top = '20px';
+            container.style.right = '20px';
+            container.style.zIndex = '9999';
+            document.body.appendChild(container);
+        }
+        
+        // 创建toast元素
+        const toast = document.createElement('div');
+        toast.className = `toast align-items-center text-white bg-${type}`;
+        toast.setAttribute('role', 'alert');
+        toast.setAttribute('aria-live', 'assertive');
+        toast.setAttribute('aria-atomic', 'true');
+        
+        toast.innerHTML = `
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        `;
+        
+        // 添加到容器
+        document.getElementById('toastContainer').appendChild(toast);
+        
+        // 初始化bootstrap toast
+        const bsToast = new bootstrap.Toast(toast, {
+            delay: 5000
+        });
+        
+        // 显示toast
+        bsToast.show();
+        
+        // 自动移除
+        toast.addEventListener('hidden.bs.toast', function() {
+            toast.remove();
+        });
+    }
+    </script>
+</body>
+</html> 

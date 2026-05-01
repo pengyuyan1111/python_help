@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系统日志 - 适老化无障碍环境数字设计与服务平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daterangepicker@3.1.0/daterangepicker.css">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --header-height: 60px;
+            --primary-color: #3f6ad8;
+            --secondary-color: #5d78ff;
+            --accent-color: #f7b924;
+            --text-color: #495057;
+            --sidebar-bg: #001529;
+            --sidebar-active: #3f6ad8;
+        }
+        
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        /* 侧边栏 */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background-color: var(--sidebar-bg);
+            color: #fff;
+            z-index: 1000;
+            transition: all 0.3s;
+            box-shadow: 2px 0 6px rgba(0, 21, 41, 0.35);
+            overflow-y: auto;
+        }
+        
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        
+        .sidebar-brand span {
+            margin-left: 10px;
+        }
+        
+        .sidebar-menu {
+            padding: 16px 0;
+        }
+        
+        .sidebar-menu-item {
+            display: block;
+            padding: 12px 24px;
+            color: rgba(255, 255, 255, 0.65);
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-menu-item:hover {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+        
+        .sidebar-menu-item.active {
+            color: #fff;
+            background-color: var(--sidebar-active);
+        }
+        
+        .sidebar-menu-item i {
+            margin-right: 10px;
+            width: 16px;
+            text-align: center;
+        }
+        
+        .sidebar-menu-title {
+            display: block;
+            padding: 12px 24px;
+            color: rgba(255, 255, 255, 0.45);
+            font-size: 12px;
+            margin-top: 16px;
+            text-transform: uppercase;
+        }
+        
+        /* 主要内容 */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+        
+        /* 顶部导航 */
+        .main-header {
+            height: var(--header-height);
+            background-color: #fff;
+            box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        
+        .toggle-sidebar {
+            font-size: 18px;
+            cursor: pointer;
+            color: #333;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-dropdown {
+            margin-left: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #e6f7ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            margin-right: 8px;
+        }
+        
+        .user-name {
+            margin-right: 8px;
+            font-size: 14px;
+        }
+        
+        /* 页面内容 */
+        .page-content {
+            padding: 24px;
+        }
+        
+        .page-header {
+            margin-bottom: 24px;
+        }
+        
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        .breadcrumb {
+            margin-bottom: 0;
+        }
+        
+        /* 日志卡片样式 */
+        .logs-card {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .logs-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .logs-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+        
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .search-box {
+            min-width: 260px;
+        }
+        
+        .log-table th, .log-table td {
+            vertical-align: middle;
+        }
+        
+        .log-type {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .type-login {
+            background-color: rgba(82, 196, 26, 0.1);
+            color: #52c41a;
+        }
+        
+        .type-logout {
+            background-color: rgba(245, 108, 108, 0.1);
+            color: #f56c6c;
+        }
+        
+        .type-admin {
+            background-color: rgba(63, 106, 216, 0.1);
+            color: #3f6ad8;
+        }
+        
+        .type-record {
+            background-color: rgba(144, 147, 153, 0.1);
+            color: #909399;
+        }
+        
+        .type-model {
+            background-color: rgba(250, 173, 20, 0.1);
+            color: #faad14;
+        }
+        
+        .log-ip {
+            font-family: monospace;
+        }
+        
+        .pagination-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .main-content.sidebar-active {
+                margin-left: var(--sidebar-width);
+            }
+            
+            .toolbar {
+                flex-direction: column;
+            }
+            
+            .filter-group {
+                flex-direction: column;
+                width: 100%;
+            }
+            
+            .search-box {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-home"></i>
+            <span>适老化无障碍环境</span>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a href="/admin/index" class="sidebar-menu-item">
+                <i class="fas fa-tachometer-alt"></i> 系统概览
+            </a>
+            
+            <span class="sidebar-menu-title">系统管理</span>
+            
+            <a href="/admin/users" class="sidebar-menu-item">
+                <i class="fas fa-users"></i> 用户管理
+            </a>
+            
+            <a href="/admin/roles" class="sidebar-menu-item">
+                <i class="fas fa-user-tag"></i> 角色管理
+            </a>
+            
+            <span class="sidebar-menu-title">识别管理</span>
+            
+            <a href="/admin/records" class="sidebar-menu-item">
+                <i class="fas fa-list"></i> 识别记录
+            </a>
+            
+            <a href="/admin/models" class="sidebar-menu-item">
+                <i class="fas fa-brain"></i> 模型管理
+            </a>
+            
+            <span class="sidebar-menu-title">订单管理</span>
+            
+            <a href="/admin/orders" class="sidebar-menu-item">
+                <i class="fas fa-shopping-cart"></i> 订单列表
+            </a>
+            
+            <span class="sidebar-menu-title">系统监控</span>
+            
+            <a href="/admin/logs" class="sidebar-menu-item active">
+                <i class="fas fa-history"></i> 系统日志
+            </a>
+        </div>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="main-content" id="mainContent">
+        <!-- 顶部导航 -->
+        <div class="main-header">
+            <div class="toggle-sidebar" id="toggleSidebar">
+                <i class="fas fa-bars"></i>
+            </div>
+            
+            <div class="header-right">
+                <div class="user-dropdown" id="userDropdown">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="user-name">管理员</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 页面内容 -->
+        <div class="page-content">
+            <div class="page-header">
+                <h1 class="page-title">系统日志</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/admin/index">首页</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">系统日志</li>
+                    </ol>
+                </nav>
+            </div>
+            
+            <!-- 日志类型选项卡 -->
+            <ul class="nav nav-tabs mb-4" id="logTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="operation-tab" data-bs-toggle="tab" data-bs-target="#operation" type="button" role="tab" aria-controls="operation" aria-selected="true">操作日志</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="auth-tab" data-bs-toggle="tab" data-bs-target="#auth" type="button" role="tab" aria-controls="auth" aria-selected="false">认证日志</button>
+                </li>
+            </ul>
+            
+            <!-- 选项卡内容 -->
+            <div class="tab-content" id="logTabsContent">
+                <!-- 操作日志 -->
+                <div class="tab-pane fade show active" id="operation" role="tabpanel" aria-labelledby="operation-tab">
+                    <div class="logs-card">
+                        <div class="logs-header">
+                            <h3 class="logs-title">操作日志</h3>
+                            <button class="btn btn-outline-primary" id="exportOperationBtn">
+                                <i class="fas fa-file-export"></i> 导出日志
+                            </button>
+                        </div>
+                        
+                        <div class="toolbar">
+                            <div class="filter-group">
+                                <select class="form-select" id="operationTypeFilter">
+                                    <option value="">全部操作类型</option>
+                                    <option value="admin_create">管理员创建</option>
+                                    <option value="role_create">角色创建</option>
+                                    <option value="role_update">角色更新</option>
+                                    <option value="role_permissions_update">权限更新</option>
+                                    <option value="record_delete">记录删除</option>
+                                    <option value="record_batch_delete">批量删除</option>
+                                    <option value="model_activate">模型激活</option>
+                                    <option value="model_upload">模型上传</option>
+                                </select>
+                                
+                                <div class="input-group date-range-picker search-box">
+                                    <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                    <input type="text" class="form-control" id="operationDateRangePicker" placeholder="选择日期范围">
+                                </div>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <div class="input-group search-box">
+                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                    <input type="text" class="form-control" id="operationSearchInput" placeholder="搜索用户/描述">
+                                    <button class="btn btn-primary" id="operationSearchBtn">搜索</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover log-table" id="operationTable">
+                                <thead>
+                                    <tr>
+                                        <th width="180">时间</th>
+                                        <th width="140">操作类型</th>
+                                        <th width="100">用户</th>
+                                        <th>操作描述</th>
+                                        <th width="140">IP地址</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="operationTableBody">
+                                    <!-- 数据将通过JavaScript动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="pagination-info">
+                            <div>
+                                共 <span id="operationTotalItems">0</span> 条记录，当前第 <span id="operationCurrentPage">1</span>/<span id="operationTotalPages">1</span> 页
+                            </div>
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination" id="operationPagination">
+                                    <!-- 分页将通过JavaScript动态生成 -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 认证日志 -->
+                <div class="tab-pane fade" id="auth" role="tabpanel" aria-labelledby="auth-tab">
+                    <div class="logs-card">
+                        <div class="logs-header">
+                            <h3 class="logs-title">认证日志</h3>
+                            <button class="btn btn-outline-primary" id="exportAuthBtn">
+                                <i class="fas fa-file-export"></i> 导出日志
+                            </button>
+                        </div>
+                        
+                        <div class="toolbar">
+                            <div class="filter-group">
+                                <select class="form-select" id="authActionFilter">
+                                    <option value="">全部操作</option>
+                                    <option value="login_success">登录成功</option>
+                                    <option value="login_failed">登录失败</option>
+                                    <option value="logout">退出登录</option>
+                                </select>
+                                
+                                <div class="input-group date-range-picker search-box">
+                                    <span class="input-group-text"><i class="fas fa-calendar"></i></span>
+                                    <input type="text" class="form-control" id="authDateRangePicker" placeholder="选择日期范围">
+                                </div>
+                            </div>
+                            
+                            <div class="filter-group">
+                                <div class="input-group search-box">
+                                    <span class="input-group-text"><i class="fas fa-search"></i></span>
+                                    <input type="text" class="form-control" id="authSearchInput" placeholder="搜索用户名">
+                                    <button class="btn btn-primary" id="authSearchBtn">搜索</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="table-responsive">
+                            <table class="table table-hover log-table" id="authTable">
+                                <thead>
+                                    <tr>
+                                        <th width="180">时间</th>
+                                        <th width="140">操作</th>
+                                        <th width="140">用户名</th>
+                                        <th width="140">IP地址</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="authTableBody">
+                                    <!-- 数据将通过JavaScript动态加载 -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="pagination-info">
+                            <div>
+                                共 <span id="authTotalItems">0</span> 条记录，当前第 <span id="authCurrentPage">1</span>/<span id="authTotalPages">1</span> 页
+                            </div>
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination" id="authPagination">
+                                    <!-- 分页将通过JavaScript动态生成 -->
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- JavaScript 库 -->
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/daterangepicker@3.1.0/daterangepicker.min.js"></script>
+    
+    <script>
+        // 全局变量 - 操作日志
+        let operationCurrentPage = 1;
+        let operationPageSize = 10;
+        let operationTotalItems = 0;
+        let operationTotalPages = 0;
+        
+        // 全局变量 - 认证日志
+        let authCurrentPage = 1;
+        let authPageSize = 10;
+        let authTotalItems = 0;
+        let authTotalPages = 0;
+        
+        // 侧边栏切换
+        document.getElementById('toggleSidebar').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('mainContent').classList.toggle('sidebar-active');
+        });
+        
+        // 用户下拉菜单
+        document.getElementById('userDropdown').addEventListener('click', function() {
+            // 显示用户菜单
+        });
+        
+        // 日期选择器初始化
+        $(document).ready(function() {
+            // 操作日志日期选择器
+            $('#operationDateRangePicker').daterangepicker({
+                autoUpdateInput: false,
+                locale: {
+                    cancelLabel: '清除',
+                    applyLabel: '确定',
+                    fromLabel: '从',
+                    toLabel: '至',
+                    customRangeLabel: '自定义',
+                    daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+                    monthNames: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
+                    firstDay: 1
+                }
+            });
+            
+            $('#operationDateRangePicker').on('apply.daterangepicker', function(ev, picker) {
+                $(this).val(picker.startDate.format('YYYY-MM-DD') + ' - ' + picker.endDate.format('YYYY-MM-DD'));
+                loadOperationLogs();
+            });
+            
+            $('#operationDateRangePicker').on('cancel.daterangepicker', function(ev, picker) {
+                $(this).val('');
+                loadOperationLogs();
+            });
+            
+            // 认证日志日期选择器
+            $('#authDateRangePicker').daterangepicker({
+                autoUpdateInput: false,
+                locale: {
+                    cancelLabel: '清除',
+                    applyLabel: '确定',
+                    fromLabel: '从',
+                    toLabel: '至',
+                    customRangeLabel: '自定义',
+                    daysOfWeek: ['日', '一', '二', '三', '四', '五', '六'],
+                    monthNames: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'],
+                    firstDay: 1
+                }
+            });
+            
+            $('#authDateRangePicker').on('apply.daterangepicker', function(ev, picker) {
+                $(this).val(picker.startDate.format('YYYY-MM-DD') + ' - ' + picker.endDate.format('YYYY-MM-DD'));
+                loadAuthLogs();
+            });
+            
+            $('#authDateRangePicker').on('cancel.daterangepicker', function(ev, picker) {
+                $(this).val('');
+                loadAuthLogs();
+            });
+            
+            // 加载初始数据
+            loadOperationLogs();
+            
+            // 绑定操作日志事件
+            $('#operationTypeFilter').change(function() {
+                loadOperationLogs();
+            });
+            
+            $('#operationSearchBtn').click(function() {
+                loadOperationLogs();
+            });
+            
+            $('#operationSearchInput').keypress(function(e) {
+                if (e.which === 13) {
+                    loadOperationLogs();
+                }
+            });
+            
+            // 绑定认证日志事件
+            $('#authActionFilter').change(function() {
+                loadAuthLogs();
+            });
+            
+            $('#authSearchBtn').click(function() {
+                loadAuthLogs();
+            });
+            
+            $('#authSearchInput').keypress(function(e) {
+                if (e.which === 13) {
+                    loadAuthLogs();
+                }
+            });
+            
+            // 选项卡切换事件
+            $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
+                if (e.target.id === 'auth-tab') {
+                    loadAuthLogs();
+                } else {
+                    loadOperationLogs();
+                }
+            });
+            
+            // 导出日志按钮
+            $('#exportOperationBtn').click(function() {
+                alert('日志导出功能尚未实现，这里仅作演示');
+            });
+            
+            $('#exportAuthBtn').click(function() {
+                alert('日志导出功能尚未实现，这里仅作演示');
+            });
+        });
+        
+        // 加载操作日志
+        function loadOperationLogs() {
+            // 获取筛选参数
+            const type = $('#operationTypeFilter').val();
+            const keyword = $('#operationSearchInput').val().trim();
+            
+            let dateRange = $('#operationDateRangePicker').val();
+            let startDate = '';
+            let endDate = '';
+            
+            if (dateRange) {
+                const dates = dateRange.split(' - ');
+                if (dates.length === 2) {
+                    startDate = dates[0];
+                    endDate = dates[1];
+                }
+            }
+            
+            // 构建请求URL
+            let url = `/admin/api/logs?type=operation&page=${operationCurrentPage}&limit=${operationPageSize}`;
+            if (type) url += `&operation_type=${encodeURIComponent(type)}`;
+            if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+            if (startDate) url += `&start_date=${encodeURIComponent(startDate)}`;
+            if (endDate) url += `&end_date=${encodeURIComponent(endDate)}`;
+            
+            // 发送请求
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    renderOperationLogs(data);
+                })
+                .catch(error => {
+                    console.error('获取操作日志失败:', error);
+                });
+        }
+        
+        // 渲染操作日志
+        function renderOperationLogs(data) {
+            const logs = data.logs || [];
+            operationTotalItems = data.total || 0;
+            operationTotalPages = Math.ceil(operationTotalItems / operationPageSize);
+            
+            // 更新分页信息
+            $('#operationTotalItems').text(operationTotalItems);
+            $('#operationCurrentPage').text(operationCurrentPage);
+            $('#operationTotalPages').text(operationTotalPages);
+            
+            // 渲染表格
+            const tbody = $('#operationTableBody');
+            tbody.empty();
+            
+            if (logs.length === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="5" class="text-center">暂无日志</td>
+                    </tr>
+                `);
+                return;
+            }
+            
+            logs.forEach(log => {
+                // 根据操作类型设置样式
+                let typeClass = 'type-admin';
+                if (log.type.includes('record')) {
+                    typeClass = 'type-record';
+                } else if (log.type.includes('model')) {
+                    typeClass = 'type-model';
+                } else if (log.type.includes('role')) {
+                    typeClass = 'type-admin';
+                }
+                
+                tbody.append(`
+                    <tr>
+                        <td>${log.timestamp}</td>
+                        <td><span class="log-type ${typeClass}">${formatOperationType(log.type)}</span></td>
+                        <td>${log.user || '-'}</td>
+                        <td>${log.description}</td>
+                        <td class="log-ip">${log.ip || '-'}</td>
+                    </tr>
+                `);
+            });
+            
+            // 渲染分页
+            renderOperationPagination();
+        }
+        
+        // 格式化操作类型
+        function formatOperationType(type) {
+            const typeMap = {
+                'admin_create': '创建管理员',
+                'role_create': '创建角色',
+                'role_update': '更新角色',
+                'role_permissions_update': '更新权限',
+                'record_delete': '删除记录',
+                'record_batch_delete': '批量删除',
+                'model_activate': '激活模型',
+                'model_upload': '上传模型'
+            };
+            
+            return typeMap[type] || type;
+        }
+        
+        // 渲染操作日志分页
+        function renderOperationPagination() {
+            const pagination = $('#operationPagination');
+            pagination.empty();
+            
+            // 上一页
+            pagination.append(`
+                <li class="page-item ${operationCurrentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="changeOperationPage(${operationCurrentPage - 1})" aria-label="上一页">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+            `);
+            
+            // 页码
+            const maxPageItems = 5;
+            const halfMaxItems = Math.floor(maxPageItems / 2);
+            let startPage = Math.max(1, operationCurrentPage - halfMaxItems);
+            let endPage = Math.min(operationTotalPages, startPage + maxPageItems - 1);
+            
+            if (endPage - startPage + 1 < maxPageItems) {
+                startPage = Math.max(1, endPage - maxPageItems + 1);
+            }
+            
+            if (startPage > 1) {
+                pagination.append(`
+                    <li class="page-item">
+                        <a class="page-link" href="javascript:void(0)" onclick="changeOperationPage(1)">1</a>
+                    </li>
+                `);
+                
+                if (startPage > 2) {
+                    pagination.append(`
+                        <li class="page-item disabled">
+                            <a class="page-link" href="javascript:void(0)">...</a>
+                        </li>
+                    `);
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                pagination.append(`
+                    <li class="page-item ${i === operationCurrentPage ? 'active' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="changeOperationPage(${i})">${i}</a>
+                    </li>
+                `);
+            }
+            
+            if (endPage < operationTotalPages) {
+                if (endPage < operationTotalPages - 1) {
+                    pagination.append(`
+                        <li class="page-item disabled">
+                            <a class="page-link" href="javascript:void(0)">...</a>
+                        </li>
+                    `);
+                }
+                
+                pagination.append(`
+                    <li class="page-item">
+                        <a class="page-link" href="javascript:void(0)" onclick="changeOperationPage(${operationTotalPages})">${operationTotalPages}</a>
+                    </li>
+                `);
+            }
+            
+            // 下一页
+            pagination.append(`
+                <li class="page-item ${operationCurrentPage === operationTotalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="changeOperationPage(${operationCurrentPage + 1})" aria-label="下一页">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            `);
+        }
+        
+        // 切换操作日志页码
+        function changeOperationPage(page) {
+            if (page < 1 || page > operationTotalPages || page === operationCurrentPage) return;
+            operationCurrentPage = page;
+            loadOperationLogs();
+        }
+        
+        // 加载认证日志
+        function loadAuthLogs() {
+            // 获取筛选参数
+            const action = $('#authActionFilter').val();
+            const keyword = $('#authSearchInput').val().trim();
+            
+            let dateRange = $('#authDateRangePicker').val();
+            let startDate = '';
+            let endDate = '';
+            
+            if (dateRange) {
+                const dates = dateRange.split(' - ');
+                if (dates.length === 2) {
+                    startDate = dates[0];
+                    endDate = dates[1];
+                }
+            }
+            
+            // 构建请求URL
+            let url = `/admin/api/logs?type=auth&page=${authCurrentPage}&limit=${authPageSize}`;
+            if (action) url += `&action=${encodeURIComponent(action)}`;
+            if (keyword) url += `&keyword=${encodeURIComponent(keyword)}`;
+            if (startDate) url += `&start_date=${encodeURIComponent(startDate)}`;
+            if (endDate) url += `&end_date=${encodeURIComponent(endDate)}`;
+            
+            // 发送请求
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    renderAuthLogs(data);
+                })
+                .catch(error => {
+                    console.error('获取认证日志失败:', error);
+                });
+        }
+        
+        // 渲染认证日志
+        function renderAuthLogs(data) {
+            const logs = data.logs || [];
+            authTotalItems = data.total || 0;
+            authTotalPages = Math.ceil(authTotalItems / authPageSize);
+            
+            // 更新分页信息
+            $('#authTotalItems').text(authTotalItems);
+            $('#authCurrentPage').text(authCurrentPage);
+            $('#authTotalPages').text(authTotalPages);
+            
+            // 渲染表格
+            const tbody = $('#authTableBody');
+            tbody.empty();
+            
+            if (logs.length === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="4" class="text-center">暂无日志</td>
+                    </tr>
+                `);
+                return;
+            }
+            
+            logs.forEach(log => {
+                // 根据操作设置样式
+                let typeClass = 'type-admin';
+                if (log.action === 'login_success') {
+                    typeClass = 'type-login';
+                } else if (log.action === 'login_failed') {
+                    typeClass = 'type-logout';
+                } else if (log.action === 'logout') {
+                    typeClass = 'type-logout';
+                }
+                
+                tbody.append(`
+                    <tr>
+                        <td>${log.timestamp}</td>
+                        <td><span class="log-type ${typeClass}">${formatAuthAction(log.action)}</span></td>
+                        <td>${log.username || '-'}</td>
+                        <td class="log-ip">${log.ip || '-'}</td>
+                    </tr>
+                `);
+            });
+            
+            // 渲染分页
+            renderAuthPagination();
+        }
+        
+        // 格式化认证操作
+        function formatAuthAction(action) {
+            const actionMap = {
+                'login_success': '登录成功',
+                'login_failed': '登录失败',
+                'logout': '退出登录'
+            };
+            
+            return actionMap[action] || action;
+        }
+        
+        // 渲染认证日志分页
+        function renderAuthPagination() {
+            const pagination = $('#authPagination');
+            pagination.empty();
+            
+            // 上一页
+            pagination.append(`
+                <li class="page-item ${authCurrentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="changeAuthPage(${authCurrentPage - 1})" aria-label="上一页">
+                        <span aria-hidden="true">&laquo;</span>
+                    </a>
+                </li>
+            `);
+            
+            // 页码
+            const maxPageItems = 5;
+            const halfMaxItems = Math.floor(maxPageItems / 2);
+            let startPage = Math.max(1, authCurrentPage - halfMaxItems);
+            let endPage = Math.min(authTotalPages, startPage + maxPageItems - 1);
+            
+            if (endPage - startPage + 1 < maxPageItems) {
+                startPage = Math.max(1, endPage - maxPageItems + 1);
+            }
+            
+            if (startPage > 1) {
+                pagination.append(`
+                    <li class="page-item">
+                        <a class="page-link" href="javascript:void(0)" onclick="changeAuthPage(1)">1</a>
+                    </li>
+                `);
+                
+                if (startPage > 2) {
+                    pagination.append(`
+                        <li class="page-item disabled">
+                            <a class="page-link" href="javascript:void(0)">...</a>
+                        </li>
+                    `);
+                }
+            }
+            
+            for (let i = startPage; i <= endPage; i++) {
+                pagination.append(`
+                    <li class="page-item ${i === authCurrentPage ? 'active' : ''}">
+                        <a class="page-link" href="javascript:void(0)" onclick="changeAuthPage(${i})">${i}</a>
+                    </li>
+                `);
+            }
+            
+            if (endPage < authTotalPages) {
+                if (endPage < authTotalPages - 1) {
+                    pagination.append(`
+                        <li class="page-item disabled">
+                            <a class="page-link" href="javascript:void(0)">...</a>
+                        </li>
+                    `);
+                }
+                
+                pagination.append(`
+                    <li class="page-item">
+                        <a class="page-link" href="javascript:void(0)" onclick="changeAuthPage(${authTotalPages})">${authTotalPages}</a>
+                    </li>
+                `);
+            }
+            
+            // 下一页
+            pagination.append(`
+                <li class="page-item ${authCurrentPage === authTotalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="changeAuthPage(${authCurrentPage + 1})" aria-label="下一页">
+                        <span aria-hidden="true">&raquo;</span>
+                    </a>
+                </li>
+            `);
+        }
+        
+        // 切换认证日志页码
+        function changeAuthPage(page) {
+            if (page < 1 || page > authTotalPages || page === authCurrentPage) return;
+            authCurrentPage = page;
+            loadAuthLogs();
+        }
+    </script>
+</body>
+</html> 

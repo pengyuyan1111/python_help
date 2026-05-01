@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>方案选择 - 智能家居定制</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- 添加Three.js库 -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+        /* Styles for tab buttons and content (from combined_solutions.html) */
+        .tab-button {
+            padding: 10px 20px;
+            cursor: pointer;
+            background-color: #e2e8f0;
+            color: #4a5568;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            margin-right: 2px; /* Adjust spacing */
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .tab-button.active {
+            background-color: #4299e1; /* Blue-500 */
+            color: white;
+            position: relative;
+            z-index: 1; /* Bring active tab forward */
+        }
+        .tab-button:hover:not(.active) {
+            background-color: #cbd5e0;
+        }
+        .tab-content {
+            display: none;
+            background-color: white;
+            border: 1px solid #e2e8f0; /* Add border for separation */
+            border-top: none; /* Remove top border as it's covered by buttons */
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            min-height: 60vh; 
+            overflow: hidden; /* Contain iframe */
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-content iframe {
+            width: 100%;
+            height: 75vh; 
+            border: none;
+            display: block; 
+        }
+        /* Ensure tab containers are block elements */
+        #tab-buttons-container, #tab-contents-container {
+             display: block; /* Override potential hidden class */
+        }
+
+        /* Hide default view when combined is active */
+        #default-view-container.hidden {
+             display: none;
+        }
+        /* Hide combined view when default is active */
+         #tab-buttons-container.hidden, #tab-contents-container.hidden {
+             display: none;
+        }
+
+        /* Selection Flash Animation */
+        .card-selected-flash {
+            animation: card-flash 0.5s ease-out;
+        }
+
+        @keyframes card-flash {
+            0% { background-color: rgba(59, 130, 246, 0.1); } /* Tailwind blue-500 with low opacity */
+            100% { background-color: white; } /* Adjust if card background is different */
+        }
+        
+        /* Shopping Cart Button Styles */
+        .shopping-cart-button {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            background: linear-gradient(135deg, #4299e1, #667eea);
+            color: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        
+        .shopping-cart-button:hover {
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+        
+        .shopping-cart-button i {
+            font-size: 24px;
+        }
+        
+        .shopping-cart-button .cart-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        /* Image Viewer Modal Styles */
+        #imageViewerModal {
+            transition: opacity 0.3s ease;
+        }
+        
+        #modal-backdrop {
+            transition: opacity 0.3s ease;
+        }
+        
+        #modal-image {
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* 增强图片悬停效果 */
+        .image-zoomable {
+            transition: all 0.3s ease;
+        }
+        
+        .image-zoomable:hover {
+            cursor: zoom-in;
+            filter: brightness(1.05);
+        }
+        
+        /* 3D视图容器样式 */
+        .model-viewer-container {
+            width: 100%;
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.5rem;
+            background-color: #f0f0f0;
+            cursor: zoom-in; /* 添加放大光标 */
+        }
+        
+        .model-viewer-container canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .model-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 10;
+        }
+
+        /* 3D视图模态框样式 */
+        #modelViewerModal {
+            transition: opacity 0.3s ease;
+        }
+
+        /* 强制将模态框置于顶层 */
+        .force-on-top {
+            z-index: 9999 !important;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-800 min-h-screen">
+    <!-- 页面背景网格 -->
+    <div class="fixed inset-0 z-0 opacity-20">
+        <div class="absolute inset-0" style="background-image: linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px); background-size: 20px 20px;"></div>
+    </div>
+    
+    <!-- 页面主体内容 -->
+    <div class="container max-w-screen-xl mx-auto px-4 py-8 relative z-10 mt-16" 
+         data-selected-solution-id="{{ selected_solution_id|default(0) }}"
+         data-layout-id="{{ layout_id }}"
+         data-user-logged-in="{{ 'true' if current_user.is_authenticated else 'false' }}">
+        
+        <!-- Tab Buttons Container (for combined view) -->
+        <div id="tab-buttons-container" class="hidden mb-0">
+             <h2 class="text-2xl font-bold mb-4 text-blue-800 text-center">综合改造方案预览</h2>
+            <div id="tab-buttons" class="flex border-b border-gray-300">
+                <!-- Buttons will be generated here by JS -->
+            </div>
+        </div>
+
+        <!-- Tab Content Container (for combined view) -->
+        <div id="tab-contents-container" class="hidden">
+             <div id="tab-contents" class="bg-white rounded-b-lg shadow-md">
+                <!-- Content will be generated here by JS -->
+             </div>
+        </div>
+
+        <!-- Default View Container (for single solution view) -->
+        <div id="default-view-container">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold mb-2 text-blue-800">定制方案选择</h2>
+            <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto rounded-full"></div>
+        </div>
+        
+        <!-- 显示Flash消息 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {% if category == 'success' %}bg-green-100 text-green-700 border border-green-300{% elif category == 'danger' %}bg-red-100 text-red-700 border border-red-300{% elif category == 'warning' %}bg-yellow-100 text-yellow-700 border border-yellow-300{% else %}bg-blue-100 text-blue-700 border border-blue-300{% endif %} px-4 py-3 rounded-lg mb-6">
+                        <div class="flex">
+                            <div class="py-1 mr-2">
+                                {% if category == 'success' %}
+                                    <i class="fas fa-check-circle"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="fas fa-exclamation-circle"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle"></i>
+                                {% endif %}
+                            </div>
+                            <div>{{ message }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="mb-8">
+            <div class="glass-card bg-white shadow-md border border-gray-200 rounded-xl p-6 transform transition hover:shadow-lg">
+                <div class="flex items-center">
+                    <div class="mr-3 text-blue-600">
+                        <i class="fas fa-lightbulb text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-700">请查看以下为您生成的定制方案，选择最适合您的一个方案进行确认。确认后可以生成订单。</p>
+                        <p class="text-gray-500 text-sm mt-1">方案已按照与您房间尺寸的相似度排序，最适合的方案将显示在最上方。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if error_message %}
+        <div class="mb-8">
+            <div class="glass-card bg-yellow-50 border border-yellow-200 rounded-xl p-6 shadow-md">
+                <h4 class="text-lg font-semibold text-yellow-700 mb-2 flex items-center">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>温馨提示
+                </h4>
+                <p class="text-gray-700 mb-4">{{ error_message }}</p>
+                <hr class="border-yellow-200 my-4">
+                <p class="text-gray-600 text-sm">您可以稍后再回来查看，或者联系客服获取帮助。</p>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if solutions and solutions|length > 0 %}
+        <div class="solutions-grid">
+            {% for solution in solutions %}
+            <div class="mb-8">
+                <div class="solution-card glass-card bg-white border-2 {% if solution.id == selected_solution_id %}border-blue-500 shadow-lg shadow-blue-100{% else %}border-gray-200 hover:border-blue-300{% endif %} rounded-xl overflow-hidden transition-all duration-300" data-solution-id="{{ solution.id }}">
+                    <div class="card-header bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 flex justify-between items-center border-b border-gray-200">
+                        <h5 class="text-lg font-semibold m-0 flex items-center">
+                            <span class="text-blue-700">{{ solution.title }}</span>
+                            {% if solution.similarity_score is defined %}
+                                <span class="ml-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gradient-to-r from-green-500 to-emerald-500 text-white">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    匹配度: {{ (100 - solution.similarity_score*10)|round(1) }}%
+                                </span>
+                            {% endif %}
+                        </h5>
+                        <div class="flex items-center">
+                            <label for="solution{{ solution.id }}" class="mr-2 text-gray-700 cursor-pointer hover:text-blue-700 transition">选择此方案</label>
+                            <input class="solution-radio w-5 h-5 bg-white border-2 border-gray-300 rounded-full focus:ring-blue-500 focus:ring-offset-0 checked:bg-blue-700 checked:border-blue-700 cursor-pointer" 
+                                type="radio" name="solution" id="solution{{ solution.id }}" 
+                                value="{{ solution.id }}" {% if solution.id == selected_solution_id %}checked{% endif %}
+                                data-solution-id="{{ solution.id }}">
+                        </div>
+                    </div>
+                    <div class="card-body p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                            <div class="space-y-4">
+                                <div>
+                                    <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                        <i class="fas fa-clipboard-list mr-2 text-blue-600"></i>方案描述
+                                    </h6>
+                                    <p class="text-gray-700">{{ solution.description }}</p>
+                                </div>
+                                {% if solution.layout %}
+                                <div>
+                                    <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                        <i class="fas fa-ruler-combined mr-2 text-blue-600"></i>房间尺寸
+                                    </h6>
+                                    <div class="flex flex-wrap gap-2">
+                                        <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
+                                            <i class="fas fa-arrows-alt-h mr-1 text-blue-500"></i>
+                                            长: {{ "%.3f"|format(solution.layout.room_length) }}米
+                                        </span>
+                                        <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
+                                            <i class="fas fa-arrows-alt-v mr-1 text-blue-500"></i>
+                                            宽: {{ "%.3f"|format(solution.layout.room_width) }}米
+                                        </span>
+                                        <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
+                                            <i class="fas fa-expand-alt mr-1 text-blue-500"></i>
+                                        高: {{ "%.3f"|format(solution.layout.room_height) }}米
+                                        </span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                    <i class="fas fa-camera mr-2 text-blue-600"></i>3D模型图
+                                </h6>
+                                <!-- 始终使用3D视图 -->
+                                <div class="relative rounded-lg overflow-hidden shadow-md hover:shadow-lg transition duration-300 group">
+                                    <div id="3d-viewer-{{ solution.id }}" class="model-viewer-container" 
+                                         data-model-url="{{ solution.models_url or url_for('static', filename='models/gun.glb') }}"
+                                         data-render-image-url="{{ solution.render_image_url }}"
+                                         onclick="openModelViewer('{{ solution.id }}')">
+                                        <!-- 3D视图将在这里渲染 -->
+                                    </div>
+                                    <div class="model-controls">
+                                        <button class="px-2 py-1 bg-blue-600/80 hover:bg-blue-700 text-white rounded-lg transition duration-300 backdrop-blur-sm text-xs rotate-view-btn" data-viewer-id="3d-viewer-{{ solution.id }}">
+                                            <i class="fas fa-sync-alt mr-1"></i>旋转视图
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                    <i class="fas fa-drafting-compass mr-2 text-blue-600"></i>效果图
+                                </h6>
+                                <div class="relative rounded-lg overflow-hidden shadow-md hover:shadow-lg transition duration-300 group">
+                                    <img src="{{ solution.blueprint_url }}" class="w-full h-auto rounded-lg transform transition duration-500 group-hover:scale-105 cursor-pointer image-zoomable" alt="图纸" data-img-src="{{ solution.blueprint_url }}" onclick="openImageViewer(this)">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
+                                        <span class="px-4 py-2 bg-blue-600/80 hover:bg-blue-700 text-white rounded-lg transition duration-300 backdrop-blur-sm text-sm" onclick="openImageViewer(this.parentNode.previousElementSibling)">
+                                            <i class="fas fa-search-plus mr-1"></i>点击放大
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                    <i class="fas fa-tag mr-2 text-blue-600"></i>价格
+                                </h6>
+                                <div class="p-4 rounded-lg bg-gray-50 border border-gray-200">
+                                    <h4 class="text-2xl font-bold text-red-600">¥{{ solution.price }}</h4>
+                                    <p class="text-gray-500 text-sm mt-2"><i class="fas fa-info-circle mr-1"></i>包含材料和施工费用</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 查看详情按钮 -->
+                        <div class="mt-4 text-center">
+                            <a href="/solution-detail/{{ solution.id }}" class="inline-block px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-all duration-200 hover:shadow-md">
+                                <i class="fas fa-info-circle mr-1"></i>查看方案详情
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+            {% if not error_message %}
+            <div class="flex justify-center">
+                <div class="py-16 text-center">
+                    <div class="empty-state flex flex-col items-center">
+                        <div class="w-32 h-32 rounded-full bg-gray-100 flex items-center justify-center mb-6">
+                            <img src="{{ url_for('static', filename='images/empty-state.png') }}" alt="暂无方案" class="max-w-24 opacity-50">
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-gray-700">暂无可用方案</h3>
+                        <p class="text-gray-500 max-w-md">我们正在为您定制专属方案，请稍后再查看</p>
+                        <div class="mt-6">
+                            <div class="w-16 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+        
+        </div> <!-- End of default-view-container -->
+
+    </div> <!-- End of container -->
+
+    <!-- Moved Global Summary and Actions to bottom of body -->
+    {% if roomType == None or roomType == 'default' %}
+    <!-- Selected Solution Summary (Global) -->
+    <div id="selected-solution-summary" class="container max-w-screen-xl mx-auto px-4 py-4 mt-10 mb-4 bg-white rounded-lg shadow-md border border-gray-200 hidden">
+        <h3 class="text-xl font-semibold mb-4 text-gray-800 border-b pb-2">已选方案概要 (多房间)</h3>
+        <div id="summary-content-global" class="space-y-3">
+             <!-- Content will be dynamically populated by JS -->
+             <p id="summary-empty-global" class="text-gray-500">请至少选择一个房间的方案。</p> 
+             <ul id="summary-items-global" class="list-none p-0 m-0 space-y-2"></ul>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-200 text-right">
+             <p class="text-xl font-bold">总计: ¥<span id="summary-total-global">0.00</span></p>
+        </div>
+    </div>
+
+    <!-- Global Action Buttons -->
+    <div id="global-action-buttons" class="container max-w-screen-xl mx-auto px-4 pt-4 pb-8 text-center">
+        <button id="createOrderBtnGlobal" class="btn-primary px-8 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-md hover:shadow-blue-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 transform hover:-translate-y-1 disabled:hover:translate-y-0 mr-4" disabled onclick="createGlobalOrder()">
+            <i class="fas fa-clipboard-check mr-2"></i>生成订单
+        </button>
+        <a href="/" class="btn-secondary px-8 py-3 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-lg shadow-md transition-all duration-300 transform hover:-translate-y-1">
+            <i class="fas fa-home mr-2"></i>返回首页
+        </a>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/jquery-3.5.1.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    
+    <!-- 添加3D模型查看器脚本 -->
+    <script>
+        // 存储所有3D查看器实例的对象
+        const modelViewers = {};
+        
+        // 初始化所有3D视图
+        function initialize3DViewers() {
+            // 查找所有3D视图容器
+            const containers = document.querySelectorAll('[id^="3d-viewer-"]');
+            console.log(`找到${containers.length}个3D视图容器`);
+            
+            containers.forEach(container => {
+                const viewerId = container.id;
+                const solutionId = viewerId.split('-').pop();
+                const modelUrl = container.getAttribute('data-model-url');
+                const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                
+                console.log(`初始化3D视图: ${viewerId}, 模型URL: ${modelUrl}, 回退图片URL: ${fallbackImageUrl}`);
+                
+                // 如果有3D模型URL，初始化3D视图
+                if (modelUrl) {
+                    try {
+                        // 创建Three.js查看器
+                        console.log(`尝试加载3D模型: ${modelUrl}`);
+                        initThreeJsViewer(container, modelUrl, solutionId);
+                    } catch (error) {
+                        console.error(`初始化3D视图失败: ${error.message}`);
+                        // 如果初始化失败，回退到静态图片
+                        fallbackToImage(container, fallbackImageUrl);
+                    }
+                } else {
+                    console.log(`没有3D模型URL，回退到静态图片: ${fallbackImageUrl}`);
+                    // 如果没有3D模型，回退到静态图片
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            });
+            
+            // 为所有旋转按钮添加事件监听
+            const rotateButtons = document.querySelectorAll('.rotate-view-btn');
+            console.log(`找到${rotateButtons.length}个旋转按钮`);
+            
+            rotateButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const viewerId = this.getAttribute('data-viewer-id');
+                    console.log(`点击旋转按钮: ${viewerId}`);
+                    const viewer = modelViewers[viewerId];
+                    if (viewer && viewer.rotateModel) {
+                        // 旋转模型
+                        viewer.rotateModel();
+                    } else {
+                        console.error(`找不到查看器实例: ${viewerId}`);
+                    }
+                });
+            });
+        }
+
+        // Three.js初始化函数
+        function initThreeJsViewer(container, modelUrl, solutionId) {
+            console.log(`开始初始化Three.js查看器: ${container.id}, 模型: ${modelUrl}`);
+            
+            // 创建场景
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+            
+            // 创建相机
+            const camera = new THREE.PerspectiveCamera(
+                75, container.clientWidth / container.clientHeight, 0.1, 1000
+            );
+            camera.position.z = 5;
+            
+            // 创建渲染器
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+            console.log(`渲染器创建成功，尺寸: ${container.clientWidth}x${container.clientHeight}`);
+            
+            // 添加轨道控制
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.25;
+            
+            // 添加灯光
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            
+            // 添加加载指示器
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.className = 'absolute inset-0 flex items-center justify-center bg-gray-100 bg-opacity-80 z-10';
+            loadingIndicator.innerHTML = `
+                <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            `;
+            container.appendChild(loadingIndicator);
+            console.log('加载指示器已添加');
+            
+            // 加载3D模型
+            const loader = new THREE.GLTFLoader();
+            let modelObject = null;
+            
+            console.log(`开始加载模型: ${modelUrl}`);
+            loader.load(
+                modelUrl,
+                function(gltf) {
+                    console.log('模型加载成功:', gltf);
+                    // 移除加载指示器
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+                    
+                    modelObject = gltf.scene;
+                    scene.add(modelObject);
+                    
+                    // 自动调整相机位置以适应模型
+                    const box = new THREE.Box3().setFromObject(modelObject);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = camera.fov * (Math.PI / 180);
+                    let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+                    
+                    camera.position.z = cameraZ * 1.5;
+                    console.log(`相机位置已调整: z=${camera.position.z}`);
+                    
+                    // 将模型居中
+                    modelObject.position.x = -center.x;
+                    modelObject.position.y = -center.y;
+                    modelObject.position.z = -center.z;
+                    
+                    // 添加环境光
+                    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+                    hemiLight.position.set(0, 200, 0);
+                    scene.add(hemiLight);
+                    
+                    // 添加聚光灯以增强细节
+                    const spotLight = new THREE.SpotLight(0xffffff, 0.8);
+                    spotLight.position.set(100, 200, 100);
+                    spotLight.castShadow = true;
+                    scene.add(spotLight);
+                    
+                    console.log('模型已添加到场景并调整位置');
+                },
+                function(xhr) {
+                    // 加载进度
+                    const percent = (xhr.loaded / xhr.total) * 100;
+                    console.log(`模型加载进度: ${percent.toFixed(2)}%`);
+                },
+                function(error) {
+                    console.error('加载3D模型失败:', error);
+                    // 加载失败时回退到静态图片
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+                    const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            );
+            
+            // 渲染循环
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+            console.log('渲染循环已启动');
+            
+            // 窗口大小变化时调整渲染器大小
+            function handleResize(newWidth, newHeight) {
+                const width = newWidth || (container.clientWidth > 0 ? container.clientWidth : 200);
+                const height = newHeight || (container.clientHeight > 0 ? container.clientHeight : 200);
+
+                if (width > 0 && height > 0) {
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(width, height);
+                    console.log(`窗口大小已调整: ${width}x${height}`);
+                }
+            }
+            
+            window.addEventListener('resize', () => handleResize());
+            
+            // 添加旋转模型的功能
+            function rotateModel() {
+                if (modelObject) {
+                    console.log('开始旋转模型');
+                    // 保存当前旋转状态
+                    const currentRotation = {
+                        x: modelObject.rotation.x,
+                        y: modelObject.rotation.y
+                    };
+                    
+                    // 动画旋转模型
+                    const duration = 2000; // 旋转持续时间（毫秒）
+                    const startTime = Date.now();
+                    
+                    function rotateStep() {
+                        const elapsed = Date.now() - startTime;
+                        const progress = Math.min(elapsed / duration, 1);
+                        
+                        // 旋转一周
+                        modelObject.rotation.y = currentRotation.y + Math.PI * 2 * progress;
+                        
+                        if (progress < 1) {
+                            requestAnimationFrame(rotateStep);
+                        } else {
+                            console.log('模型旋转完成');
+                        }
+                    }
+                    
+                    rotateStep();
+                } else {
+                    console.warn('没有模型可旋转');
+                }
+            }
+            
+            // 存储查看器实例，以便后续操作
+            modelViewers[container.id] = {
+                scene,
+                camera,
+                renderer,
+                controls,
+                rotateModel,
+                handleResize // 暴露resize函数
+            };
+            
+            console.log(`Three.js查看器初始化完成: ${container.id}`);
+            return modelViewers[container.id];
+        }
+        
+        // 回退到静态图片
+        function fallbackToImage(container, imageUrl) {
+            console.log(`回退到静态图片: ${imageUrl}`);
+            
+            // 清空容器
+            while (container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+            
+            // 创建图片元素
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.className = 'w-full h-auto rounded-lg transform transition duration-500 group-hover:scale-105 cursor-pointer image-zoomable';
+            img.alt = '效果图';
+            img.setAttribute('data-img-src', imageUrl);
+            img.onclick = function() { openImageViewer(this); };
+            
+            // 添加到容器
+            container.appendChild(img);
+            
+            // 隐藏控制按钮
+            const controlsElement = container.parentNode.querySelector('.model-controls');
+            if (controlsElement) {
+                controlsElement.style.display = 'none';
+            }
+        }
+        
+        // 在DOM加载完成后初始化3D视图
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM加载完成，准备初始化3D视图...');
+            // 如果在主窗口中
+            if (window.self === window.top) {
+                console.log('在主窗口中初始化3D视图');
+                initialize3DViewers();
+            }
+            // 如果在iframe中，需要等iframe加载完成后初始化
+            else {
+                console.log('在iframe中初始化3D视图');
+                // iframe内部的初始化逻辑
+                window.onload = function() {
+                    console.log('iframe加载完成，初始化3D视图');
+                    initialize3DViewers();
+                };
+            }
+        });
+    </script>
+    
+    <!-- 添加图片查看模态框 -->
+    <div id="imageViewerModal" class="fixed inset-0 flex items-center justify-center hidden force-on-top">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="modal-backdrop"></div>
+        <div class="relative z-10 w-screen h-screen flex flex-col items-center p-4">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-center h-full w-full relative">
+                <!-- 加载指示器 -->
+                <div id="imageLoadingIndicator" class="absolute inset-0 flex items-center justify-center bg-transparent z-10 hidden">
+                    <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <img src="" alt="大图预览" id="modal-image" style="max-height: 100vh; max-width: 100vw; width: auto; height: auto;" class="object-contain rounded-lg shadow-2xl transition-all duration-300 transform scale-100">
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加3D模型查看模态框 -->
+    <div id="modelViewerModal" class="fixed inset-0 flex items-center justify-center hidden force-on-top">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="model-modal-backdrop"></div>
+        <div class="relative z-10 w-screen h-screen flex flex-col items-center p-4">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModelModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="modal-model-container" class="w-full h-full bg-gray-200 rounded-lg shadow-2xl">
+                <!-- 3D渲染器将被移动到这里 -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // --- Helper functions to hide/show global buttons ---
+        function hideGlobalButtons() {
+            // These buttons only exist in the main window context
+            if (window.top !== window.self) return;
+
+            const backButton = document.querySelector('button.fixed.top-6.left-6');
+            const shoppingCartLink = document.querySelector('a.shopping-cart-button[href="/product_selection"]');
+            const submitOrderBtn = document.getElementById('submitOrderBtn');
+
+            if (backButton) backButton.style.display = 'none';
+            if (shoppingCartLink) shoppingCartLink.style.display = 'none';
+            if (submitOrderBtn) submitOrderBtn.style.display = 'none';
+        }
+
+        function showGlobalButtons() {
+            // These buttons only exist in the main window context
+            if (window.top !== window.self) return;
+
+            const backButton = document.querySelector('button.fixed.top-6.left-6');
+            const shoppingCartLink = document.querySelector('a.shopping-cart-button[href="/product_selection"]');
+            const submitOrderBtn = document.getElementById('submitOrderBtn');
+
+            if (backButton) backButton.style.display = 'flex'; // Restore with flex
+            if (shoppingCartLink) shoppingCartLink.style.display = ''; // Restore to default
+            if (submitOrderBtn) submitOrderBtn.style.display = '';   // Restore to default
+        }
+
+        // 全局图片查看器函数 - 可以直接通过onclick调用
+        function openImageViewer(imgElement) {
+            console.log('openImageViewer被调用');
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const loadingIndicator = document.getElementById('imageLoadingIndicator');
+            
+            hideGlobalButtons(); // Call helper to hide buttons
+            
+            if(!modal || !modalImage) {
+                console.error('模态框元素未找到');
+                showGlobalButtons(); // Show buttons again if modal not found
+                return;
+            }
+            
+            const imgSrc = imgElement.getAttribute('data-img-src');
+            console.log('打开图片:', imgSrc);
+            
+            // 先显示模态框，但设置透明度为0
+            modal.classList.remove('hidden');
+            modal.style.opacity = '0';
+            modalBackdrop.style.opacity = '0';
+            modalImage.style.transform = 'scale(0.9)';
+            modalImage.style.opacity = '0';
+            
+            // 强制设置图片大小样式
+            modalImage.style.maxWidth = '100vw';
+            modalImage.style.maxHeight = '100vh';
+            console.log('设置图片最大尺寸: 宽=100vw, 高=100vh');
+            
+            // 显示加载指示器
+            if (loadingIndicator) {
+                loadingIndicator.classList.remove('hidden');
+            }
+            
+            // 在图片加载前显示loading状态
+            modalImage.src = ''; // 清空图片源
+            
+            // 创建新图片对象，用于预加载
+            const tempImg = new Image();
+            tempImg.onload = function() {
+                // 隐藏加载指示器
+                if (loadingIndicator) {
+                    loadingIndicator.classList.add('hidden');
+                }
+                
+                // 图片加载完成后，设置到模态框中并调整大小
+                modalImage.src = imgSrc;
+                
+                // 根据图片原始尺寸和屏幕大小计算合适的显示尺寸
+                const windowWidth = window.innerWidth; // 最大宽度为窗口的100%
+                const windowHeight = window.innerHeight; // 最大高度为窗口的100%
+                console.log('计算图片大小:', '屏幕宽度=', window.innerWidth, '计算宽度=', windowWidth);
+                console.log('计算图片大小:', '屏幕高度=', window.innerHeight, '计算高度=', windowHeight);
+                
+                // 计算图片纵横比
+                const imgRatio = tempImg.naturalWidth / tempImg.naturalHeight;
+                console.log('图片原始尺寸:', tempImg.naturalWidth, 'x', tempImg.naturalHeight, '比例:', imgRatio);
+                
+                // 判断应该按宽度还是高度缩放
+                if (tempImg.naturalWidth > windowWidth || tempImg.naturalHeight > windowHeight) {
+                    if (windowWidth / imgRatio <= windowHeight) {
+                        // 宽度限制
+                        modalImage.style.width = windowWidth + 'px';
+                        modalImage.style.height = 'auto';
+                        console.log('应用宽度限制:', windowWidth, 'px');
+                    } else {
+                        // 高度限制
+                        modalImage.style.height = windowHeight + 'px';
+                        modalImage.style.width = 'auto';
+                        console.log('应用高度限制:', windowHeight, 'px');
+                    }
+                } else {
+                    // 图片小于窗口大小，使用原始大小
+                    modalImage.style.width = tempImg.naturalWidth + 'px';
+                    modalImage.style.height = tempImg.naturalHeight + 'px';
+                    console.log('使用原始尺寸:', tempImg.naturalWidth, 'x', tempImg.naturalHeight);
+                }
+                
+                // 再次强制限制最大尺寸
+                modalImage.style.maxWidth = '100vw';
+                modalImage.style.maxHeight = '100vh';
+                
+                // 设置过渡动画
+                setTimeout(() => {
+                    // 强制回流
+                    void modal.offsetWidth;
+                    
+                    // 应用过渡效果
+                    modal.style.opacity = '1';
+                    modalBackdrop.style.opacity = '1';
+                    modalImage.style.transform = 'scale(1)';
+                    modalImage.style.opacity = '1';
+                    
+                    // 输出最终应用的样式
+                    console.log('最终图片样式:', 
+                        'width=', modalImage.style.width, 
+                        'height=', modalImage.style.height,
+                        'maxWidth=', modalImage.style.maxWidth,
+                        'maxHeight=', modalImage.style.maxHeight
+                    );
+                }, 50);
+            };
+            
+            tempImg.onerror = function() {
+                console.error('图片加载失败:', imgSrc);
+                
+                // 隐藏加载指示器
+                if (loadingIndicator) {
+                    loadingIndicator.classList.add('hidden');
+                }
+                
+                modalImage.src = imgSrc; // 仍然尝试在模态框中加载
+                
+                // 设置过渡动画
+                setTimeout(() => {
+                    modal.style.opacity = '1';
+                    modalBackdrop.style.opacity = '1';
+                    modalImage.style.opacity = '1';
+                }, 50);
+            };
+            
+            // 开始加载图片
+            tempImg.src = imgSrc;
+            
+            document.body.style.overflow = 'hidden'; // 禁止背景滚动
+            
+            // 如果当前页面是在iframe中，通知父页面打开图片查看器
+            // The actual hiding of parent's buttons will be handled by parent's message listener
+            if (window.self !== window.top) {
+                try {
+                    console.log('当前页面在iframe中，通知父页面打开图片');
+                    window.parent.postMessage({
+                        type: 'openImageViewer',
+                        imgSrc: imgSrc
+                    }, '*');
+                } catch (error) {
+                    console.error('向父页面发送消息失败:', error);
+                }
+            }
+        }
+        
+        function closeImageViewer() {
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            
+            showGlobalButtons(); // Call helper to show buttons
+            
+            if(modal && modalImage && modalBackdrop) {
+                // 设置淡出动画
+                modal.style.opacity = '0';
+                modalBackdrop.style.opacity = '0';
+                modalImage.style.transform = 'scale(0.9)';
+                modalImage.style.opacity = '0';
+                
+                // 动画结束后隐藏元素
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    document.body.style.overflow = ''; // 恢复背景滚动
+                }, 300); // 与CSS动画时长相匹配
+            }
+        }
+        
+        // 从iframe接收消息的处理函数
+        window.addEventListener('message', function(event) {
+            console.log('接收到消息:', event.data);
+            
+            // 处理来自iframe的图片查看请求
+            if (event.data && event.data.type === 'openImageViewer') {
+                const imgSrc = event.data.imgSrc;
+                if (imgSrc) {
+                    const modal = document.getElementById('imageViewerModal');
+                    const modalImage = document.getElementById('modal-image');
+                    const modalBackdrop = document.getElementById('modal-backdrop');
+                    const loadingIndicator = document.getElementById('imageLoadingIndicator');
+                    
+                    if(modal && modalImage) {
+                        console.log('从iframe接收到图片查看请求:', imgSrc);
+                        
+                        hideGlobalButtons(); // Hide buttons when modal is opened from iframe message
+
+                        // 先显示模态框，但设置透明度为0
+                        modal.classList.remove('hidden');
+                        modal.style.opacity = '0';
+                        modalBackdrop.style.opacity = '0';
+                        modalImage.style.transform = 'scale(0.9)';
+                        modalImage.style.opacity = '0';
+                        
+                        // 显示加载指示器
+                        if (loadingIndicator) {
+                            loadingIndicator.classList.remove('hidden');
+                        }
+                        
+                        // 在图片加载前显示loading状态
+                        modalImage.src = ''; // 清空图片源
+                        
+                        // 创建新图片对象，用于预加载
+                        const tempImg = new Image();
+                        tempImg.onload = function() {
+                            // 隐藏加载指示器
+                            if (loadingIndicator) {
+                                loadingIndicator.classList.add('hidden');
+                            }
+                            
+                            // 图片加载完成后，设置到模态框中并调整大小
+                            modalImage.src = imgSrc;
+                            
+                            // 根据图片原始尺寸和屏幕大小计算合适的显示尺寸
+                            const windowWidth = window.innerWidth; // 最大宽度为窗口的100%
+                            const windowHeight = window.innerHeight; // 最大高度为窗口的100%
+                            
+                            // 计算图片纵横比
+                            const imgRatio = tempImg.naturalWidth / tempImg.naturalHeight;
+                            
+                            // 判断应该按宽度还是高度缩放
+                            if (tempImg.naturalWidth > windowWidth || tempImg.naturalHeight > windowHeight) {
+                                if (windowWidth / imgRatio <= windowHeight) {
+                                    // 宽度限制
+                                    modalImage.style.width = windowWidth + 'px';
+                                    modalImage.style.height = 'auto';
+                                } else {
+                                    // 高度限制
+                                    modalImage.style.height = windowHeight + 'px';
+                                    modalImage.style.width = 'auto';
+                                }
+                            } else {
+                                // 图片小于窗口大小，使用原始大小
+                                modalImage.style.width = tempImg.naturalWidth + 'px';
+                                modalImage.style.height = tempImg.naturalHeight + 'px';
+                            }
+                            
+                            // 设置过渡动画
+                            setTimeout(() => {
+                                // 强制回流
+                                void modal.offsetWidth;
+                                
+                                // 应用过渡效果
+                                modal.style.opacity = '1';
+                                modalBackdrop.style.opacity = '1';
+                                modalImage.style.transform = 'scale(1)';
+                                modalImage.style.opacity = '1';
+                            }, 50);
+                        };
+                        
+                        tempImg.onerror = function() {
+                            console.error('图片加载失败:', imgSrc);
+                            
+                            // 隐藏加载指示器
+                            if (loadingIndicator) {
+                                loadingIndicator.classList.add('hidden');
+                            }
+                            
+                            modalImage.src = imgSrc; // 仍然尝试在模态框中加载
+                            
+                            // 设置过渡动画
+                            setTimeout(() => {
+                                modal.style.opacity = '1';
+                                modalBackdrop.style.opacity = '1';
+                                modalImage.style.opacity = '1';
+                            }, 50);
+                        };
+                        
+                        // 开始加载图片
+                        tempImg.src = imgSrc;
+                        
+                        document.body.style.overflow = 'hidden'; // 禁止背景滚动
+                    }
+                }
+            }
+            // 新增：处理来自iframe的3D模型查看请求
+            if (event.data && event.data.type === 'openModelViewer') {
+                const modelUrl = event.data.modelUrl;
+                if (modelUrl) {
+                    console.log('从iframe接收到模型查看请求:', modelUrl);
+                    
+                    const modal = document.getElementById('modelViewerModal');
+                    const modalContainer = document.getElementById('modal-model-container');
+
+                    // 清空并重置状态，因为我们是新建一个视图
+                    modalContainer.innerHTML = '';
+                    currentViewerId = null;
+                    originalParent = null;
+                    
+                    // 在模态框中直接初始化一个新的3D视图
+                    if (typeof initThreeJsViewer === 'function') {
+                        const viewerInstance = initThreeJsViewer(modalContainer, modelUrl, 'modal-viewer');
+                        // 确保新视图能自适应大小
+                        requestAnimationFrame(() => {
+                            if (viewerInstance && viewerInstance.handleResize) {
+                                viewerInstance.handleResize(modalContainer.clientWidth, modalContainer.clientHeight);
+                            }
+                        });
+                    }
+                    
+                    // 显示模态框
+                    modal.classList.remove('hidden');
+                    document.body.style.overflow = 'hidden';
+                }
+            }
+
+            // Handle selectionChanged message
+            if (event.data && event.data.type === 'selectionChanged') {
+                 if (window.self === window.top) { // Ensure this only runs on the top window
+                    console.log('Received selectionChanged message from iframe:', event.data.selections);
+                    updateGlobalSummary(); 
+                }
+            }
+        });
+        
+        // --- 图片查看器功能独立脚本 ---
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('初始化图片查看器功能...');
+            
+            // 检查当前页面是否在iframe中
+            const isInIframe = window.self !== window.top;
+            console.log('当前页面是否在iframe中:', isInIframe);
+            
+            // 检查URL参数是否包含inIframe=true
+            const urlParams = new URLSearchParams(window.location.search);
+            const inIframeParam = urlParams.get('inIframe') === 'true';
+            console.log('URL参数inIframe:', inIframeParam);
+            
+            // 如果在iframe中运行，且不是主模态框所在的页面，则不需要初始化模态框
+            if (isInIframe && inIframeParam) {
+                console.log('当前页面在iframe中运行，只初始化图片点击事件');
+                
+                // 为所有可放大图片添加直接向父窗口发送消息的点击事件
+                document.querySelectorAll('.image-zoomable').forEach(img => {
+                    img.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        const imgSrc = this.getAttribute('data-img-src') || this.src;
+                        console.log('iframe中点击图片，向父窗口发送消息:', imgSrc);
+                        
+                        window.parent.postMessage({
+                            type: 'openImageViewer',
+                            imgSrc: imgSrc
+                        }, '*');
+                        
+                        return false;
+                    });
+                });
+                
+                return; // 不需要继续初始化模态框
+            }
+            
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const closeModalButton = document.getElementById('closeModal');
+            const modalDialog = modal.querySelector('.relative.z-10'); // Get the main dialog content box
+            const loadingIndicator = document.getElementById('imageLoadingIndicator');
+            
+            if(!modal || !modalImage || !modalBackdrop || !closeModalButton || !modalDialog || !loadingIndicator) {
+                console.error('找不到图片查看器所需的DOM元素');
+                return;
+            }
+            
+            console.log('找到可放大图片数量:', document.querySelectorAll('.image-zoomable').length);
+            
+            // 添加通过事件委托处理图片点击
+            document.addEventListener('click', function(e) {
+                if(e.target && e.target.classList.contains('image-zoomable')) {
+                    console.log('通过事件委托捕获到图片点击');
+                    openImageViewer(e.target);
+                }
+            });
+            
+            // 点击背景关闭模态框
+            modalBackdrop.addEventListener('click', function() {
+                console.log('点击背景关闭模态框');
+                closeImageViewer();
+            });
+
+            // 新增：点击模态框内容区域（但非图片或关闭按钮）关闭
+            if (modalDialog) {
+                modalDialog.addEventListener('click', function(event) {
+                    // 如果点击的是图片本身、关闭按钮或可见的加载指示器，则不关闭
+                    if (modalImage.contains(event.target) || 
+                        closeModalButton.contains(event.target) ||
+                        (loadingIndicator && !loadingIndicator.classList.contains('hidden') && loadingIndicator.contains(event.target))) {
+                        return; 
+                    }
+                    // 否则，认为点击的是内容区域的"空白处"，关闭模态框
+                    console.log('Clicked on modalDialog content area (not image/close/loader). Target:', event.target.id || event.target.tagName);
+                    closeImageViewer();
+                });
+            }
+            
+            // 点击关闭按钮关闭模态框
+            closeModalButton.addEventListener('click', function() {
+                console.log('点击关闭按钮');
+                closeImageViewer();
+            });
+            
+            // 按ESC关闭模态框
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    console.log('按ESC键关闭模态框');
+                    closeImageViewer();
+                }
+            });
+            
+            console.log('图片查看器初始化完成');
+        });
+        
+        // --- Get template variables (needed in all contexts) ---
+        var container = document.querySelector('.container'); // Use first container found
+        var layoutId = parseInt(container.getAttribute('data-layout-id')); 
+        var isLoggedIn = container.getAttribute('data-user-logged-in') === 'true';
+        const SELECTION_STORAGE_KEY = 'layoutSelections';
+        // Determine room type (might be null/default or specific like 'bedroom')
+        const urlParamsForRoomType = new URLSearchParams(window.location.search);
+        const currentRoomType = urlParamsForRoomType.get('roomType') || 'bathroom'; // 默认为卫生间，以便测试3D模型
+        container.setAttribute('data-room-type', currentRoomType);
+        console.log('当前房间类型:', currentRoomType); // 添加调试信息
+
+        // --- Code only for the main window (not iframes) ---
+        let summaryContainer, summaryEmpty, summaryItemsList, summaryTotalSpan, createOrderBtnGlobal; // Declare vars
+        if (window.self === window.top) { 
+            console.log("Running script in Main Window context.");
+            // Get references to GLOBAL summary elements (only needed in main window)
+            summaryContainer = document.getElementById('selected-solution-summary');
+            summaryEmpty = document.getElementById('summary-empty-global');
+            summaryItemsList = document.getElementById('summary-items-global'); 
+            summaryTotalSpan = document.getElementById('summary-total-global');
+            createOrderBtnGlobal = document.getElementById('createOrderBtnGlobal'); 
+
+            // --- Function only defined/used in main window ---
+            let updateGlobalSummary = async function() { console.warn("updateGlobalSummary called outside main window context"); }; // Default stub
+            if (window.self === window.top) {
+                updateGlobalSummary = async function() {
+                    console.log("Updating global summary...");
+                     if (!summaryContainer || !summaryEmpty || !summaryItemsList || !summaryTotalSpan) {
+                         console.error("Global summary elements not found. Cannot update.");
+                         return;
+                     }
+
+                    const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                    const selectionEntries = Object.entries(selections);
+                    
+                    summaryItemsList.innerHTML = ''; // Clear previous items
+                    let totalPrice = 0;
+                    let itemsFound = false;
+
+                    if (selectionEntries.length > 0) {
+                        summaryContainer.classList.remove('hidden');
+                        summaryEmpty.classList.add('hidden');
+                        if(createOrderBtnGlobal) createOrderBtnGlobal.disabled = false;
+                        itemsFound = true;
+
+                        // --- TODO: Replace this with actual API call to get details --- 
+                        for (const [roomType, solutionId] of selectionEntries) {
+                             const fakePrice = Math.floor(Math.random() * 10000) + 5000; 
+                             totalPrice += fakePrice;
+                             const li = document.createElement('li');
+                             li.className = 'text-sm flex justify-between items-center';
+                             li.innerHTML = `
+                                 <span>${getRoomDisplayName(roomType)}: 方案 #${solutionId}</span> 
+                                 <span class="font-medium text-gray-700">¥${fakePrice.toFixed(2)}</span>
+                             `;
+                             summaryItemsList.appendChild(li);
+                        }
+                    } else {
+                        summaryContainer.classList.add('hidden'); 
+                        summaryEmpty.classList.remove('hidden');
+                        if(createOrderBtnGlobal) createOrderBtnGlobal.disabled = true;
+                        itemsFound = false;
+                    }
+                    summaryTotalSpan.textContent = totalPrice.toFixed(2);
+                    
+                    // Update cart count
+                    updateCartCount();
+                }; // End actual function definition
+            }
+            
+            // --- Helper function (can be global) ---
+            function getRoomDisplayName(roomType) {
+                switch(roomType) {
+                    case 'bathroom': return '卫生间';
+                    case 'kitchen': return '厨房';
+                    case 'bedroom': return '卧室';
+                    case 'single': return '当前页面'; // Placeholder for single selection
+                    default: return roomType;
+                }
+            }
+            
+            // Function to update cart count
+            function updateCartCount() {
+                const PRODUCT_CART_COUNT_KEY = 'productCartCount'; // Define key for localStorage
+                const productCount = parseInt(localStorage.getItem(PRODUCT_CART_COUNT_KEY) || '0');
+                console.log(`Read product count from localStorage: ${productCount}`); // For debugging
+
+                const cartCountElement = document.querySelector('.cart-count');
+                if (cartCountElement) {
+                    cartCountElement.textContent = productCount;
+                    if (productCount > 0) {
+                        cartCountElement.style.display = 'flex';
+                    } else {
+                        cartCountElement.style.display = 'none';
+                    }
+                }
+            }
+
+            // --- Listener for messages from iframes (only in main window) ---
+            if (window.self === window.top) {
+                window.addEventListener('message', function(event) {
+                    if (event.data && event.data.type === 'selectionChanged') {
+                        console.log('Received selectionChanged message from iframe:', event.data.selections);
+                        updateGlobalSummary(); // Call the function (which is now defined correctly for main window)
+                    }
+                });
+            }
+
+            // Initial summary update on main window load
+            document.addEventListener('DOMContentLoaded', function() {
+                 console.log("Main window DOMContentLoaded - updating global summary and cart count");
+                 updateGlobalSummary(); // Update summary based on localStorage
+                 updateCartCount(); // Update cart count based on localStorage
+             });
+            
+             // Global order creation function (only needed in main window)
+             function createGlobalOrder() {
+                const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                const solutionIds = Object.values(selections);
+
+                if (solutionIds.length === 0) {
+                    showNotification('请至少选择一个房间的方案', 'warning');
+                    return;
+                }
+                
+                if (!isLoggedIn) {
+                    sessionStorage.setItem('redirectAfterLogin', window.location.href);
+                    showNotification('请先登录后再创建订单', 'info');
+                    setTimeout(() => {
+                        window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname + window.location.search); 
+                    }, 1500);
+                    return;
+                }
+                
+                fetch('/api/create-order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        solution_ids: solutionIds, 
+                        selections: selections 
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('订单创建成功！即将跳转到订单页面...', 'success');
+                        localStorage.removeItem(SELECTION_STORAGE_KEY); // Clear selections after successful order
+                        updateGlobalSummary(); // Update summary visually
+                        setTimeout(() => {
+                            window.location.href = '/my-orders';
+                        }, 1500);
+                    } else {
+                        showNotification('订单创建失败：' + data.error, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showNotification('发生错误，请稍后再试', 'error');
+                });
+            }
+            
+             // Notification function (can be global, but defined here for simplicity)
+             function showNotification(message, type) {
+                const notification = document.createElement('div');
+                notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 flex items-center transform transition-all duration-500 translate-x-full`;
+                
+                let icon = '';
+                if (type === 'success') {
+                    notification.classList.add('bg-green-500', 'text-white');
+                    icon = '<i class="fas fa-check-circle mr-2"></i>';
+                } else if (type === 'error') {
+                    notification.classList.add('bg-red-500', 'text-white');
+                    icon = '<i class="fas fa-exclamation-circle mr-2"></i>';
+                } else if (type === 'warning') {
+                    notification.classList.add('bg-yellow-500', 'text-white');
+                    icon = '<i class="fas fa-exclamation-triangle mr-2"></i>';
+                } else {
+                    notification.classList.add('bg-blue-500', 'text-white');
+                    icon = '<i class="fas fa-info-circle mr-2"></i>';
+                }
+                
+                notification.innerHTML = `
+                    ${icon}
+                    <span>${message}</span>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                notification.addEventListener('click', () => {
+                    notification.classList.remove('translate-x-0');
+                    notification.classList.add('translate-x-full');
+                    setTimeout(() => notification.remove(), 500);
+                });
+
+                setTimeout(() => {
+                    notification.classList.remove('translate-x-full');
+                    notification.classList.add('translate-x-0');
+                }, 100);
+                
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        notification.classList.remove('translate-x-0');
+                        notification.classList.add('translate-x-full');
+                        setTimeout(() => notification.remove(), 500);
+                    }
+                }, 3500); 
+            }
+
+            // --- Combined View Logic Start (only needed in main window) ---
+            function setupCombinedView(combinedResults) {
+                console.log("Setting up combined view with data:", combinedResults);
+                const tabButtonsContainer = document.getElementById('tab-buttons');
+                const tabContentsContainer = document.getElementById('tab-contents');
+                const defaultViewContainer = document.getElementById('default-view-container');
+                const combinedTabContainer = document.getElementById('tab-buttons-container');
+                const combinedContentContainer = document.getElementById('tab-contents-container');
+
+                if(!tabButtonsContainer || !tabContentsContainer || !defaultViewContainer || !combinedTabContainer || !combinedContentContainer) {
+                    console.error("Combined view containers not found.");
+                    return;
+                }
+
+                defaultViewContainer.classList.add('hidden');
+                combinedTabContainer.classList.remove('hidden');
+                combinedContentContainer.classList.remove('hidden');
+                
+                tabButtonsContainer.innerHTML = ''; 
+                tabContentsContainer.innerHTML = ''; 
+
+                // Define the fixed mapping of layout IDs to room types
+                const roomMapping = {
+                    'bathroom': 1,  // Layout ID 1 for bathroom
+                    'kitchen': 2,   // Layout ID 2 for kitchen
+                    'bedroom': 3    // Layout ID 3 for bedroom
+                };
+
+                // Get available room types from combinedResults instead of using a fixed array
+                const availableRoomTypes = Object.keys(combinedResults);
+                console.log("Available room types:", availableRoomTypes);
+                
+                if (availableRoomTypes.length === 0) {
+                    console.error("No room types found in combinedResults");
+                    return;
+                }
+
+                availableRoomTypes.forEach((roomType, index) => {
+                    const currentLayoutId = roomMapping[roomType];
+                    if (!currentLayoutId) {
+                        console.warn(`No layout ID mapping found for room type: ${roomType}`);
+                        return; // Skip this room type if no mapping exists
+                    }
+                    
+                    let roomName = '';
+                    switch(roomType) {
+                        case 'bathroom': roomName = '卫生间'; break;
+                        case 'kitchen': roomName = '厨房'; break;
+                        case 'bedroom': roomName = '卧室'; break;
+                        default: roomName = roomType;
+                    }
+
+                    const button = document.createElement('button');
+                    button.textContent = roomName;
+                    button.classList.add('tab-button');
+                    button.dataset.target = `content-${roomType}`;
+                    tabButtonsContainer.appendChild(button);
+
+                    const contentDiv = document.createElement('div');
+                    contentDiv.id = `content-${roomType}`;
+                    contentDiv.classList.add('tab-content');
+                    
+                    // 添加参数标记这是一个在iframe中的视图，这样可以在另一端识别
+                    const iframe = document.createElement('iframe');
+                    iframe.src = `/layout-solutions-view/${currentLayoutId}?roomType=${roomType}&inIframe=true`; 
+                    // 为iframe添加onload事件，注入图片查看脚本
+                    iframe.onload = function() {
+                        try {
+                            console.log(`Iframe ${roomType} 已加载，注入脚本...`);
+                            const iframeDoc = iframe.contentWindow.document;
+                            
+                            // 在iframe加载完成后，直接修改所有图片的onclick属性
+                            const zoomableImages = iframeDoc.querySelectorAll('.image-zoomable');
+                            console.log(`在iframe ${roomType}中找到${zoomableImages.length}张可放大图片`);
+                            
+                            zoomableImages.forEach(img => {
+                                const imgSrc = img.getAttribute('data-img-src');
+                                img.onclick = function(e) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    window.parent.postMessage({
+                                        type: 'openImageViewer',
+                                        imgSrc: imgSrc
+                                    }, '*');
+                                    return false;
+                                };
+                                
+                                // 也修改图片旁边的"点击放大"按钮
+                                const container = img.closest('.group');
+                                if (container) {
+                                    const zoomButton = container.querySelector('.bg-blue-600\\/80');
+                                    if (zoomButton) {
+                                        zoomButton.onclick = function(e) {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            window.parent.postMessage({
+                                                type: 'openImageViewer',
+                                                imgSrc: imgSrc
+                                            }, '*');
+                                            return false;
+                                        };
+                                    }
+                                }
+                            });
+                            
+                            // 向iframe注入一个函数，用于向父窗口发送消息
+                            const script = iframeDoc.createElement('script');
+                            script.textContent = `
+                                // 在iframe内部使用的函数，向父窗口发送图片地址
+                                function openImageViewerInParent(imgElement) {
+                                    console.log('iframe中调用图片查看器');
+                                    const imgSrc = imgElement.getAttribute('data-img-src');
+                                    window.parent.postMessage({
+                                        type: 'openImageViewer',
+                                        imgSrc: imgSrc
+                                    }, '*');
+                                    return false; // 防止默认点击行为
+                                }
+                                
+                                // 为iframe内的所有可放大图片添加点击事件
+                                document.addEventListener('DOMContentLoaded', function() {
+                                    console.log('iframe内部初始化图片查看器...');
+                                    const zoomableImages = document.querySelectorAll('.image-zoomable');
+                                    console.log('iframe内找到可放大图片:', zoomableImages.length);
+                                    
+                                    zoomableImages.forEach(img => {
+                                        img.setAttribute('onclick', 'return openImageViewerInParent(this)');
+                                    });
+                                    
+                                    // 添加事件委托捕获点击
+                                    document.addEventListener('click', function(e) {
+                                        if(e.target && e.target.classList.contains('image-zoomable')) {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            return openImageViewerInParent(e.target);
+                                        }
+                                    });
+                                });
+                                
+                                // 确保所有图片都有data-img-src属性
+                                document.querySelectorAll('.image-zoomable').forEach(img => {
+                                    if (!img.hasAttribute('data-img-src')) {
+                                        img.setAttribute('data-img-src', img.src);
+                                    }
+                                });
+                            `;
+                            iframeDoc.head.appendChild(script);
+                        } catch (error) {
+                            console.error(`向iframe注入脚本失败:`, error);
+                        }
+                    };
+                    
+                    contentDiv.appendChild(iframe);
+                    tabContentsContainer.appendChild(contentDiv);
+
+                    if (index === 0) {
+                        button.classList.add('active');
+                        contentDiv.classList.add('active');
+                    }
+
+                    button.addEventListener('click', function() {
+                        tabButtonsContainer.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                        tabContentsContainer.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                        this.classList.add('active');
+                        document.getElementById(this.dataset.target).classList.add('active');
+                    });
+                });
+                console.log("Combined view setup complete.");
+            } // End of setupCombinedView definition
+
+        } // --- End of Main Window Only Code ---
+
+        // --- Code for ALL contexts (Main Window and Iframes) ---
+        
+        function selectSolution(solutionId) {
+            // const currentRoomType is already defined globally
+            console.log(`Selecting solution ${solutionId} for room type: ${currentRoomType}`);
+
+            // --- Update localStorage --- 
+            let selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+            if (currentRoomType && currentRoomType !== 'default') {
+                selections[currentRoomType] = solutionId;
+                localStorage.setItem(SELECTION_STORAGE_KEY, JSON.stringify(selections));
+                console.log('Updated localStorage:', selections);
+
+                // Notify parent window if in iframe
+                 if (window.self !== window.top) {
+                     console.log('Posting message to parent window');
+                     window.parent.postMessage({ type: 'selectionChanged', selections: selections }, '*'); 
+                 }
+            } else {
+                 console.warn('Selection in main/default view');
+                  if(layoutId) { // If it's a single view main page
+                      const tempSelections = { 'single': solutionId }; 
+                      localStorage.setItem(SELECTION_STORAGE_KEY, JSON.stringify(tempSelections));
+                      // If main window, trigger update directly (updateGlobalSummary should exist)
+                      if (window.self === window.top) { updateGlobalSummary(); }
+                  }
+            }
+             // --- End Update localStorage --- 
+
+            // Update visuals within the current view (iframe or default)
+            const defaultViewContainer = document.getElementById('default-view-container');
+            if (defaultViewContainer && !defaultViewContainer.classList.contains('hidden')) { 
+                defaultViewContainer.querySelectorAll('.solution-card').forEach(card => {
+                    card.classList.remove('border-blue-500', 'shadow-lg', 'shadow-blue-100', 'card-selected-flash'); 
+                    card.classList.add('border-gray-200');
+                    const radio = card.querySelector('.solution-radio');
+                    if (radio && parseInt(radio.value) !== solutionId) {
+                         radio.checked = false;
+                    }
+                });
+                const selectedCard = defaultViewContainer.querySelector(`.solution-card[data-solution-id="${solutionId}"]`);
+                if (selectedCard) {
+                    selectedCard.classList.remove('border-gray-200');
+                    selectedCard.classList.add('border-blue-500', 'shadow-lg', 'shadow-blue-100', 'card-selected-flash');
+                    setTimeout(() => {
+                        selectedCard.classList.remove('card-selected-flash');
+                    }, 500); 
+                    const selectedRadio = selectedCard.querySelector('.solution-radio');
+                    if (selectedRadio) {
+                        selectedRadio.checked = true;
+                    }
+                }
+            }
+            // Do NOT call updateGlobalSummary directly from here anymore
+        }
+
+        // --- Initialization Logic (runs in all contexts) ---
+        document.addEventListener('DOMContentLoaded', function() {
+            // const currentRoomType is already defined globally
+            console.log(`DOMContentLoaded in context: ${currentRoomType}`);
+
+            // Only setup combined view OR initialize default view listeners if on main page
+            if (window.self === window.top) {
+                console.log("Main window DOMContentLoaded");
+                const combinedResultsJson = localStorage.getItem('combinedResults');
+                if (combinedResultsJson) {
+                    try {
+                        const combinedResults = JSON.parse(combinedResultsJson);
+                        setupCombinedView(combinedResults);
+                    } catch (error) {
+                        console.error('Error parsing combined results:', error);
+                        initializeDefaultViewListeners(); 
+                    }
+                } else {
+                    console.log("No combined results, initializing default listeners.");
+                    initializeDefaultViewListeners(); 
+                }
+                // Update global summary on main page load
+                updateGlobalSummary(); 
+            } else { 
+                // We are in an iframe, just initialize listeners and preselection
+                console.log("Iframe DOMContentLoaded");
+                // Initialize listeners and preselection without filtering
+                initializeDefaultViewListeners();
+                initializePreselectionFromStorage();
+            }
+        });
+
+        // Separate function for initializing listeners (callable from main or iframe)
+        function initializeDefaultViewListeners() {
+             console.log("Initializing default/single view listeners.");
+             const container = document.getElementById('default-view-container');
+             if (!container) return;
+
+             container.querySelectorAll('.solution-card').forEach(card => {
+                const radio = card.querySelector('.solution-radio');
+                 if (!radio) return; // Skip if no radio found
+                const solutionId = parseInt(radio.getAttribute('data-solution-id'));
+                const label = card.querySelector(`label[for="solution${solutionId}"]`);
+
+                radio.addEventListener('change', function() {
+                    selectSolution(solutionId);
+                });
+
+                card.addEventListener('click', function(event) {
+                    if (event.target.tagName === 'A' || event.target === radio || (label && event.target === label)) {
+                        return; 
+                    }
+                    if (!radio.checked) {
+                        // radio.checked = true; // Let selectSolution handle checking
+                        selectSolution(solutionId); 
+                    }
+                });
+
+                if (label) {
+                    label.addEventListener('click', function(event) {
+                         event.preventDefault(); 
+                         if (!radio.checked) {
+                            // radio.checked = true;
+                            selectSolution(solutionId);
+                         }
+                    });
+                }
+            });
+        }
+        
+        // Separate function for pre-selecting radio based on storage (for iframe)
+        function initializePreselectionFromStorage() {
+             // const currentRoomType is defined globally
+             if(currentRoomType !== 'default') {
+               const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+               const selectedIdForThisRoom = selections[currentRoomType];
+               console.log(`Pre-selection check for ${currentRoomType}. Found ID: ${selectedIdForThisRoom}`);
+               if (selectedIdForThisRoom) {
+                   const radioToSelect = document.querySelector(`.solution-radio[data-solution-id="${selectedIdForThisRoom}"]`);
+                   if (radioToSelect) {
+                       console.log(`Pre-selecting radio for solution ${selectedIdForThisRoom}`);
+                       radioToSelect.checked = true;
+                       // Find the card and apply styles directly without triggering full selectSolution again
+                       const cardToStyle = radioToSelect.closest('.solution-card');
+                       if (cardToStyle) {
+                           document.querySelectorAll('#default-view-container .solution-card').forEach(card => {
+                                card.classList.remove('border-blue-500', 'shadow-lg', 'shadow-blue-100');
+                                card.classList.add('border-gray-200');
+                           });
+                           cardToStyle.classList.remove('border-gray-200');
+                           cardToStyle.classList.add('border-blue-500', 'shadow-lg', 'shadow-blue-100');
+                       }
+                   } else {
+                       console.log(`Radio button for pre-selection ${selectedIdForThisRoom} not found in this view.`);
+                   }
+               }
+           }
+        }
+        // --- Initialization Logic End ---
+        
+        if (window.top === window.self) {
+            // 只在主窗口插入按钮
+            // --- 动态添加返回按钮 ---
+            const backButton = document.createElement('button');
+            backButton.onclick = () => history.back();
+            // 修改样式使其更清晰：增大尺寸、改用更鲜明的蓝色、加深阴影
+            backButton.className = 'fixed top-6 left-6 z-30 bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl'; 
+            backButton.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+                </svg>
+                返回
+            `;
+            document.body.appendChild(backButton);
+            // --- 结束动态添加返回按钮 ---
+            
+            // --- 动态添加返回首页按钮 ---
+            const homeButton = document.createElement('button');
+            homeButton.onclick = () => window.location.href = '/';
+            homeButton.className = 'fixed top-6 left-48 z-50 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl'; 
+            homeButton.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                </svg>
+                返回首页
+            `;
+            document.body.appendChild(homeButton);
+            // --- 结束动态添加返回首页按钮 ---
+            
+            // 插入购物车按钮和提交订单按钮
+            document.body.insertAdjacentHTML('beforeend', `
+                <a href="/product_selection" class="shopping-cart-button" style="position: fixed; left: 20px; top: 50%; transform: translateY(-50%); z-index: 100;">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="cart-count">0</span>
+                </a>
+                <a href="#" id="submitOrderBtn" class="shopping-cart-button" style="position: fixed; left: 1420px; top: 50%; transform: translateY(-50%); z-index: 100; background: linear-gradient(135deg, #4299e1, #667eea);">
+                    <i class="fas fa-check-circle"></i>
+                    <span class="cart-count">提交订单</span>
+                </a>
+            `);
+
+            // 添加提交订单按钮的点击事件
+            document.getElementById('submitOrderBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                const solutionIds = Object.values(selections);
+                
+                if (solutionIds.length === 0) {
+                    showNotification('请至少选择一个房间的方案', 'warning');
+                    return;
+                }
+
+                // 构建查询参数
+                const queryParams = new URLSearchParams();
+                solutionIds.forEach(id => {
+                    queryParams.append('solution_ids', id);
+                });
+                
+                // 添加recognition_record_id参数(如果存在)
+                const recognitionRecordId = localStorage.getItem('last_recognition_record_id');
+                if (recognitionRecordId) {
+                    queryParams.append('recognition_record_id', recognitionRecordId);
+                }
+                
+                // 跳转到订单确认页面
+                window.location.href = `/cart_summary?${queryParams.toString()}`;
+            });
+        }
+
+        let currentViewerId = null; // 跟踪当前在模态框中的查看器
+        let originalParent = null;   // 跟踪原始父容器
+
+        // 打开3D模型查看器
+        function openModelViewer(solutionId) {
+            const isInIframe = window.self !== window.top;
+            const viewerElement = document.getElementById(`3d-viewer-${solutionId}`);
+
+            // 如果在iframe中，发送消息给父窗口
+            if (isInIframe) {
+                const modelUrl = viewerElement.getAttribute('data-model-url');
+                console.log('在iframe中，发送打开模型查看器的消息:', modelUrl);
+                window.parent.postMessage({ type: 'openModelViewer', modelUrl: modelUrl }, '*');
+                return;
+            }
+
+            // --- 以下代码只在主窗口环境运行 ---
+            const viewerId = `3d-viewer-${solutionId}`;
+            const viewerInstance = modelViewers[viewerId];
+            
+            if (!viewerInstance || !viewerInstance.renderer) {
+                console.error(`无法打开模型查看器：找不到ID为 ${viewerId} 的实例或渲染器。`);
+                return;
+            }
+
+            currentViewerId = viewerId;
+            const modal = document.getElementById('modelViewerModal');
+            const modalContainer = document.getElementById('modal-model-container');
+            originalParent = document.getElementById(viewerId);
+
+            // 将渲染器的canvas移动到模态框
+            modalContainer.appendChild(viewerInstance.renderer.domElement);
+            
+            // 显示模态框
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // 强制调整渲染器大小以适应新容器
+            // 需要延迟一帧以确保容器尺寸已更新
+            requestAnimationFrame(() => {
+                viewerInstance.handleResize(modalContainer.clientWidth, modalContainer.clientHeight);
+            });
+        }
+
+        // 关闭3D模型查看器
+        function closeModelViewer() {
+            // 检查模态框是否可见，避免不必要的操作
+            if (!document.getElementById('modelViewerModal').classList.contains('hidden')) {
+                const modal = document.getElementById('modelViewerModal');
+                const modalContainer = document.getElementById('modal-model-container');
+
+                // 如果currentViewerId存在，说明是从卡片移动过来的，需要移回去
+                if (currentViewerId && originalParent) {
+                    const viewerInstance = modelViewers[currentViewerId];
+                    if (viewerInstance && viewerInstance.renderer) {
+                        // 将渲染器的canvas移回其原始父容器
+                        originalParent.appendChild(viewerInstance.renderer.domElement);
+                        // 调整大小以适应原始容器
+                        viewerInstance.handleResize(originalParent.clientWidth, originalParent.clientHeight);
+                    }
+                } 
+                // 否则，说明是直接在模态框中创建的（来自iframe），清空即可
+                else {
+                    modalContainer.innerHTML = '';
+                }
+
+                // 隐藏模态框
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+
+                // 重置状态
+                currentViewerId = null;
+                originalParent = null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const closeModelBtn = document.getElementById('closeModelModal');
+            const modelModalBackdrop = document.getElementById('model-modal-backdrop');
+
+            if (closeModelBtn) {
+                closeModelBtn.addEventListener('click', closeModelViewer);
+            }
+            if (modelModalBackdrop) {
+                modelModalBackdrop.addEventListener('click', closeModelViewer);
+            }
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && !document.getElementById('modelViewerModal').classList.contains('hidden')) {
+                    closeModelViewer();
+                }
+            });
+        });
+
+        // --- Combined View Logic Start (only needed in main window) ---
+        function setupCombinedView(combinedResults) {
+            console.log("Setting up combined view with data:", combinedResults);
+            const tabButtonsContainer = document.getElementById('tab-buttons');
+            const tabContentsContainer = document.getElementById('tab-contents');
+            const defaultViewContainer = document.getElementById('default-view-container');
+            const combinedTabContainer = document.getElementById('tab-buttons-container');
+            const combinedContentContainer = document.getElementById('tab-contents-container');
+
+            if(!tabButtonsContainer || !tabContentsContainer || !defaultViewContainer || !combinedTabContainer || !combinedContentContainer) {
+                console.error("Combined view containers not found.");
+                return;
+            }
+
+            defaultViewContainer.classList.add('hidden');
+            combinedTabContainer.classList.remove('hidden');
+            combinedContentContainer.classList.remove('hidden');
+            
+            tabButtonsContainer.innerHTML = ''; 
+            tabContentsContainer.innerHTML = ''; 
+
+            // Define the fixed mapping of layout IDs to room types
+            const roomMapping = {
+                'bathroom': 1,  // Layout ID 1 for bathroom
+                'kitchen': 2,   // Layout ID 2 for kitchen
+                'bedroom': 3    // Layout ID 3 for bedroom
+            };
+
+            // Get available room types from combinedResults instead of using a fixed array
+            const availableRoomTypes = Object.keys(combinedResults);
+            console.log("Available room types:", availableRoomTypes);
+            
+            if (availableRoomTypes.length === 0) {
+                console.error("No room types found in combinedResults");
+                return;
+            }
+
+            availableRoomTypes.forEach((roomType, index) => {
+                const currentLayoutId = roomMapping[roomType];
+                if (!currentLayoutId) {
+                    console.warn(`No layout ID mapping found for room type: ${roomType}`);
+                    return; // Skip this room type if no mapping exists
+                }
+                
+                let roomName = '';
+                switch(roomType) {
+                    case 'bathroom': roomName = '卫生间'; break;
+                    case 'kitchen': roomName = '厨房'; break;
+                    case 'bedroom': roomName = '卧室'; break;
+                    default: roomName = roomType;
+                }
+
+                const button = document.createElement('button');
+                button.textContent = roomName;
+                button.classList.add('tab-button');
+                button.dataset.target = `content-${roomType}`;
+                tabButtonsContainer.appendChild(button);
+
+                const contentDiv = document.createElement('div');
+                contentDiv.id = `content-${roomType}`;
+                contentDiv.classList.add('tab-content');
+                
+                // 添加参数标记这是一个在iframe中的视图，这样可以在另一端识别
+                const iframe = document.createElement('iframe');
+                iframe.src = `/layout-solutions-view/${currentLayoutId}?roomType=${roomType}&inIframe=true`; 
+                // 为iframe添加onload事件，注入图片查看脚本
+                iframe.onload = function() {
+                    try {
+                        console.log(`Iframe ${roomType} 已加载，注入脚本...`);
+                        const iframeDoc = iframe.contentWindow.document;
+                        
+                        // 在iframe加载完成后，直接修改所有图片的onclick属性
+                        const zoomableImages = iframeDoc.querySelectorAll('.image-zoomable');
+                        console.log(`在iframe ${roomType}中找到${zoomableImages.length}张可放大图片`);
+                        
+                        zoomableImages.forEach(img => {
+                            const imgSrc = img.getAttribute('data-img-src');
+                            img.onclick = function(e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                window.parent.postMessage({
+                                    type: 'openImageViewer',
+                                    imgSrc: imgSrc
+                                }, '*');
+                                return false;
+                            };
+                            
+                            // 也修改图片旁边的"点击放大"按钮
+                            const container = img.closest('.group');
+                            if (container) {
+                                const zoomButton = container.querySelector('.bg-blue-600\\/80');
+                                if (zoomButton) {
+                                    zoomButton.onclick = function(e) {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        window.parent.postMessage({
+                                            type: 'openImageViewer',
+                                            imgSrc: imgSrc
+                                        }, '*');
+                                        return false;
+                                    };
+                                }
+                            }
+                        });
+                        
+                        // 向iframe注入一个函数，用于向父窗口发送消息
+                        const script = iframeDoc.createElement('script');
+                        script.textContent = `
+                            // 在iframe内部使用的函数，向父窗口发送图片地址
+                            function openImageViewerInParent(imgElement) {
+                                console.log('iframe中调用图片查看器');
+                                const imgSrc = imgElement.getAttribute('data-img-src');
+                                window.parent.postMessage({
+                                    type: 'openImageViewer',
+                                    imgSrc: imgSrc
+                                }, '*');
+                                return false; // 防止默认点击行为
+                            }
+                            
+                            // 为iframe内的所有可放大图片添加点击事件
+                            document.addEventListener('DOMContentLoaded', function() {
+                                console.log('iframe内部初始化图片查看器...');
+                                const zoomableImages = document.querySelectorAll('.image-zoomable');
+                                console.log('iframe内找到可放大图片:', zoomableImages.length);
+                                
+                                zoomableImages.forEach(img => {
+                                    img.setAttribute('onclick', 'return openImageViewerInParent(this)');
+                                });
+                                
+                                // 添加事件委托捕获点击
+                                document.addEventListener('click', function(e) {
+                                    if(e.target && e.target.classList.contains('image-zoomable')) {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        return openImageViewerInParent(e.target);
+                                    }
+                                });
+                            });
+                            
+                            // 确保所有图片都有data-img-src属性
+                            document.querySelectorAll('.image-zoomable').forEach(img => {
+                                if (!img.hasAttribute('data-img-src')) {
+                                    img.setAttribute('data-img-src', img.src);
+                                }
+                            });
+                        `;
+                        iframeDoc.head.appendChild(script);
+                    } catch (error) {
+                        console.error(`向iframe注入脚本失败:`, error);
+                    }
+                };
+                
+                contentDiv.appendChild(iframe);
+                tabContentsContainer.appendChild(contentDiv);
+
+                if (index === 0) {
+                    button.classList.add('active');
+                    contentDiv.classList.add('active');
+                }
+
+                button.addEventListener('click', function() {
+                    tabButtonsContainer.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                    tabContentsContainer.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.target).classList.add('active');
+                });
+            });
+            console.log("Combined view setup complete.");
+        }
+
+    </script>
+
+</body>
+</html> 

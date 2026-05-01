@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>识别结果统计</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* Dark theme adaptations */
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); /* Dark gradient background */
+            color: #e0e0e0; /* Light gray text */
+            min-height: 100vh; /* Ensure body takes full height */
+        }
+        .container {
+            /* Container styling for dark theme */
+            background: rgba(255, 255, 255, 0.05); /* Subtle glass effect */
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            color: #e0e0e0; /* Ensure text inside container is light */
+            max-width: 6xl; /* Use Tailwind class equivalent */
+            margin-left: auto;
+            margin-right: auto;
+            padding: 2rem; /* px-4 py-8 equivalent */
+            position: relative;
+            z-index: 10;
+            margin-top: 2rem; /* mt-8 */
+            margin-bottom: 2rem; /* mb-8 */
+        }
+        /* Glass card styling - Adjusted for dark theme */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1); /* Slightly more opaque glass */
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #f0f0f0; /* Light text for cards */
+            border-radius: 0.75rem; /* rounded-xl */
+            padding: 1.5rem; /* p-6 */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); /* shadow-md */
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between; /* Push count/checkbox to bottom */
+        }
+        .glass-card:hover {
+             box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); /* shadow-lg */
+             transform: translateY(-0.25rem); /* hover:-translate-y-1 */
+        }
+
+        .category-count {
+            background-color: rgba(6, 182, 212, 0.2); /* Cyan tint background */
+            border: 1px solid rgba(6, 182, 212, 0.5);
+            color: #ffffff; /* White text */
+            padding: 0.25rem 0.75rem; /* px-3 py-1 */
+            border-radius: 0.25rem; /* rounded */
+            display: inline-block;
+            font-weight: bold;
+            font-size: 1.875rem; /* text-3xl */
+        }
+        
+        /* New Optimized Counter Style */
+        .category-count-optimized {
+            font-size: 2.5rem; /* text-4xl */
+            font-weight: bold;
+            color: #ffffff;
+            line-height: 1;
+            display: inline-block;
+        }
+        
+        /* Table Styles */
+        .table {
+            min-width: 100%;
+        }
+        .table thead th {
+            background-color: #1f2937; /* Darker gray for table header */
+            color: #d1d5db; /* Light gray text for header */
+            padding: 0.75rem 1.5rem; /* px-6 py-3 */
+            text-align: left;
+            font-size: 0.75rem; /* text-xs */
+            font-weight: 500; /* font-medium */
+            text-transform: uppercase;
+            letter-spacing: 0.05em; /* tracking-wider */
+        }
+        .table tbody tr {
+            border-color: #374151; /* Darker border color */
+             border-top-width: 1px; /* From divide-y */
+        }
+        .table tbody tr:nth-child(even) {
+            background-color: rgba(255, 255, 255, 0.03); /* Slightly lighter background for even rows */
+        }
+        .table tbody tr:hover {
+            background-color: rgba(6, 182, 212, 0.1); /* Cyan tint on hover */
+        }
+        .table td {
+             border-color: #374151; /* Ensure borders match */
+             color: #e0e0e0; /* Light text for table cells */
+             padding: 1rem 1.5rem; /* px-6 py-4 */
+             white-space: nowrap; /* whitespace-nowrap */
+        }
+        .table td.break-all { white-space: normal; word-break: break-all; } /* For long paths */
+        .table img {
+             height: 4rem; /* h-16 */
+             width: auto;
+             border-radius: 0.25rem; /* rounded */
+        }
+
+        /* Text color overrides */
+        .text-gray-800 { color: #e0e0e0 !important; }
+        .text-gray-700 { color: #d1d5db !important; }
+        .text-gray-600 { color: #a0a0a0 !important; }
+        .text-gray-500 { color: #9ca3af !important; }
+        .text-gray-400 { color: #808080 !important; }
+        .text-gray-300 { color: #b0b0b0 !important; }
+        .text-white { color: #ffffff !important; }
+        .text-blue-800 { color: #93c5fd !important; } /* Light blue for dark */
+        .text-green-800 { color: #86efac !important; } /* Light green */
+        .text-yellow-800 { color: #fde047 !important; } /* Light yellow */
+        .text-red-400 { color: #f87171 !important; } /* Lighter red for warnings */
+        .text-red-500 { color: #f87171 !important; } 
+        .text-cyan-500 { color: #22d3ee !important; }
+        .text-cyan-600 { color: #06b6d4 !important; }
+        .text-cyan-800 { color: #0891b2 !important; }
+
+
+        /* Background/Border Overrides */
+        .bg-gray-100 { background-color: #1f2937 !important; }
+        .bg-white { background-color: rgba(255, 255, 255, 0.1) !important; } /* Use glass effect for white bg */
+        .border-gray-200 { border-color: #374151 !important; }
+        .divide-gray-700 > :not([hidden]) ~ :not([hidden]) { border-color: #374151 !important; } /* For table divider */
+        .bg-gray-50 { background-color: #1f2937 !important; } /* Table header bg */
+        .bg-green-100 { background-color: rgba(74, 222, 128, 0.2) !important; } /* Status indicator */
+        .bg-red-100 { background-color: rgba(248, 113, 113, 0.2) !important; } /* Status indicator */
+
+
+        /* Button Styles */
+        .btn-primary { /* For Start Renovation Button */
+            background: #06b6d4; /* Primary button color (cyan) */
+            border: none;
+            color: white;
+            padding: 0.75rem 2rem; /* py-3 px-8 */
+            border-radius: 0.5rem; /* rounded-lg */
+            transition: all 0.3s ease;
+            font-size: 1.125rem; /* text-lg */
+            font-weight: bold;
+        }
+        .btn-primary:hover {
+            background: #0891b2; /* Darker cyan on hover */
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(6, 182, 212, 0.4);
+        }
+         .btn-primary:disabled {
+             opacity: 0.5;
+             cursor: not-allowed;
+             background: #0e7490; /* Slightly darker disabled */
+             box-shadow: none;
+             transform: none;
+         }
+
+        .btn-secondary { /* For Back Button */
+            background: rgba(255, 255, 255, 0.1); /* Light glass */
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #e0e0e0;
+            padding: 0.5rem 1rem; /* py-2 px-4 */
+            border-radius: 0.5rem; /* rounded-lg */
+            transition: all 0.3s ease;
+            display: inline-flex; /* To align icon and text */
+            align-items: center;
+        }
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        /* Title/Tech Text */
+        .tech-text {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+
+        /* Form elements */
+        .form-checkbox {
+            color: #06b6d4; /* Cyan checkbox */
+            border-radius: 0.25rem;
+            border-color: #374151; /* Darker border */
+        }
+        .form-checkbox:focus {
+             border-color: #0891b2;
+             box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.3);
+             outline: none;
+        }
+        .form-checkbox:disabled {
+             opacity: 0.5;
+             cursor: not-allowed;
+        }
+         label span { /* Text next to checkbox */
+             color: #a0a0a0;
+         }
+
+        /* Original styles needed for JS functionality */
+         .room-card {
+            cursor: pointer;
+        }
+        /* Hover/selected effects handled by glass-card now */
+        .room-card.selected {
+             border: 2px solid #06b6d4; /* Use cyan for selection border */
+             box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.4); /* Add cyan glow */
+        }
+         .checkbox-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 0.5rem; /* mt-2 */
+        }
+        /* Remove Tailwind classes from elements if they are handled by these styles */
+        /* Example: Remove 'bg-white', 'shadow-md', 'border', 'border-gray-200' etc. from cards if .glass-card handles it */
+    </style>
+</head>
+<body> <!-- Removed Tailwind classes from body, handled by CSS -->
+    <!-- Background Grid (Keep as is) -->
+    <div class="fixed inset-0 z-0 opacity-20">
+        <div class="absolute inset-0" style="background-image: linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px); background-size: 20px 20px;"></div>
+    </div>
+
+    <!-- Main Content Container -->
+    <div class="container"> <!-- Class added for styling via CSS -->
+
+        <!-- Back Button -->
+        <button onclick="window.location.href='/'" class="btn-secondary mb-6"> <!-- Use btn-secondary class, remove inline Tailwind -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+            </svg>
+            返回首页
+        </button>
+
+        <!-- Title -->
+        <div class="text-center mb-8"> <!-- Adjusted margin -->
+            <h1 class="text-3xl font-bold mb-2 text-white tech-text">识别结果统计</h1> <!-- Use text-white -->
+            <div class="w-24 h-1 bg-gradient-to-r from-cyan-500 to-blue-500 mx-auto rounded-full"></div> <!-- Dark theme accent -->
+            <p class="mt-4 text-gray-300">请选择您要改造的房间，可以选择一个或多个</p> <!-- Use text-gray-300 -->
+        </div>
+        
+        <!-- Statistics Cards (Updated Structure) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Bathroom Card Updated -->
+            <div id="bathroom-card" class="room-card glass-card"> 
+                 <div> <!-- Top part -->
+                    <h2 class="text-xl font-semibold mb-1 text-white">卫生间</h2> 
+                    <span class="text-sm text-gray-300">识别到的待改造项</span> 
+                 </div>
+                 <div class="mt-4 flex justify-between items-center"> <!-- Bottom part -->
+                     <span id="bathroom-count" class="category-count-optimized">0</span> <!-- Use optimized class -->
+                     <label class="inline-flex items-center cursor-pointer">
+                         <input type="checkbox" id="bathroom-checkbox" class="room-checkbox form-checkbox h-5 w-5" value="bathroom">
+                         <span class="ml-2 text-sm text-gray-300">选择改造</span>
+                     </label>
+                 </div>
+            </div>
+            <!-- Bedroom Card Updated -->
+            <div id="bedroom-card" class="room-card glass-card"> 
+                 <div> <!-- Top part -->
+                    <h2 class="text-xl font-semibold mb-1 text-white">卧室</h2>
+                    <span class="text-sm text-gray-300">识别到的待改造项</span>
+                 </div>
+                 <div class="mt-4 flex justify-between items-center"> <!-- Bottom part -->
+                     <span id="bedroom-count" class="category-count-optimized">0</span> <!-- Use optimized class -->
+                     <label class="inline-flex items-center cursor-pointer">
+                         <input type="checkbox" id="bedroom-checkbox" class="room-checkbox form-checkbox h-5 w-5" value="bedroom">
+                         <span class="ml-2 text-sm text-gray-300">选择改造</span>
+                     </label>
+                 </div>
+            </div>
+            <!-- Kitchen Card Updated -->
+            <div id="kitchen-card" class="room-card glass-card"> 
+                 <div> <!-- Top part -->
+                    <h2 class="text-xl font-semibold mb-1 text-white">厨房</h2>
+                     <span class="text-sm text-gray-300">识别到的待改造项</span>
+                 </div>
+                  <div class="mt-4 flex justify-between items-center"> <!-- Bottom part -->
+                     <span id="kitchen-count" class="category-count-optimized">0</span> <!-- Use optimized class -->
+                     <label class="inline-flex items-center cursor-pointer">
+                         <input type="checkbox" id="kitchen-checkbox" class="room-checkbox form-checkbox h-5 w-5" value="kitchen">
+                         <span class="ml-2 text-sm text-gray-300">选择改造</span>
+                     </label>
+            </div>
+            </div>
+        </div>
+
+        <!-- Start Renovation Button -->
+        <div class="text-center mb-8">
+            <button id="start-renovation" class="btn-primary" disabled> <!-- Use btn-primary class -->
+                开始改造所选房间 (<span id="selectedRoomCount">0</span>) <!-- Added counter span -->
+            </button>
+            <p id="selection-hint" class="mt-2 text-red-400 hidden">请至少选择一个包含待改造项的房间进行改造</p> <!-- Use text-red-400 -->
+        </div>
+
+        <!-- Detailed Results Table (Original Structure with CSS Classes) -->
+        <div class="glass-card p-0 overflow-hidden"> <!-- Use glass-card, remove padding for table fit, add overflow-hidden -->
+             <h2 class="text-2xl font-semibold mb-4 text-white p-6 tech-text">详细结果</h2> <!-- Add padding back here -->
+            <div class="overflow-x-auto">
+                 <table class="table"> <!-- Use table class -->
+                    <thead>
+                        <!-- Header row is styled by CSS -->
+                        <tr>
+                            <th>图片</th>
+                            <th>识别结果</th>
+                            <th>置信度</th>
+                            <th>状态</th>
+                            <th>操作</th> 
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                        <!-- Results will be dynamically added here by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+          <div id="no-results" class="hidden text-center text-gray-400 mt-8"> <!-- Use text-gray-400 -->
+            <p>没有有效的识别结果。</p>
+        </div>
+
+    </div>
+
+    <!-- Original JavaScript Logic (Essential for functionality) -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const resultsTableBody = document.getElementById('resultsTableBody');
+            const noResultsDiv = document.getElementById('no-results');
+            const urlParams = new URLSearchParams(window.location.search);
+            const resultsJson = urlParams.get('results');
+            const serverResults = {{ results|default([], true)|tojson }};
+
+            const categoryLabels = {
+                bathroom: '\u536b\u751f\u95f4',
+                bedroom: '\u5367\u5ba4',
+                kitchen: '\u53a8\u623f'
+            };
+
+            const chineseToEnglish = {
+                '\u536b\u751f\u95f4': 'bathroom',
+                '\u5367\u5ba4': 'bedroom',
+                '\u53a8\u623f': 'kitchen'
+            };
+
+            const categoryOrder = ['bathroom', 'bedroom', 'kitchen'];
+            const roomCards = document.querySelectorAll('.room-card');
+            const roomCheckboxes = document.querySelectorAll('.room-checkbox');
+            const startRenovationBtn = document.getElementById('start-renovation');
+            const selectedRoomCountSpan = document.getElementById('selectedRoomCount');
+            const selectionHint = document.getElementById('selection-hint');
+
+            function parseResults() {
+                if (resultsJson) {
+                    try {
+                        return JSON.parse(decodeURIComponent(resultsJson));
+                    } catch (error) {
+                        console.error('Failed to parse query results:', error);
+                    }
+                }
+                return Array.isArray(serverResults) ? serverResults : [];
+            }
+
+            function normalizeCategory(category) {
+                if (!category) {
+                    return '';
+                }
+                if (categoryLabels[category]) {
+                    return category;
+                }
+                return chineseToEnglish[category] || category;
+            }
+
+            function normalizeResult(result) {
+                const normalizedCategory = normalizeCategory(result.category);
+                const confidence = typeof result.confidence === 'number'
+                    ? result.confidence
+                    : Number(result.confidence || 0);
+
+                return {
+                    ...result,
+                    category: normalizedCategory,
+                    categoryLabel: categoryLabels[normalizedCategory] || result.category || '\u8bc6\u522b\u5931\u8d25',
+                    confidence: Number.isFinite(confidence) ? confidence : 0,
+                    success: result.success !== false
+                };
+            }
+
+            function sortResults(results) {
+                return [...results].sort((left, right) => {
+                    const leftIndex = categoryOrder.indexOf(left.category);
+                    const rightIndex = categoryOrder.indexOf(right.category);
+                    const orderDiff = (leftIndex === -1 ? 99 : leftIndex) - (rightIndex === -1 ? 99 : rightIndex);
+                    if (orderDiff !== 0) {
+                        return orderDiff;
+                    }
+                    return right.confidence - left.confidence;
+                });
+            }
+
+            function hideResultsTable(message) {
+                if (noResultsDiv) {
+                    noResultsDiv.textContent = message;
+                    noResultsDiv.classList.remove('hidden');
+                }
+                const tableContainer = resultsTableBody.closest('.overflow-x-auto');
+                if (tableContainer) {
+                    tableContainer.style.display = 'none';
+                }
+                const card = resultsTableBody.closest('.glass-card');
+                const tableHeader = card ? card.querySelector('h2') : null;
+                if (tableHeader) {
+                    tableHeader.style.display = 'none';
+                }
+            }
+
+            function renderResultRow(result) {
+                const row = document.createElement('tr');
+
+                const imageCell = document.createElement('td');
+                const image = document.createElement('img');
+                image.src = result.image_path || '/static/images/default-avatar.png';
+                image.alt = `result: ${result.categoryLabel}`;
+                imageCell.appendChild(image);
+                row.appendChild(imageCell);
+
+                const categoryCell = document.createElement('td');
+                categoryCell.textContent = result.categoryLabel;
+                row.appendChild(categoryCell);
+
+                const confidenceCell = document.createElement('td');
+                confidenceCell.textContent = `${(result.confidence * 100).toFixed(1)}%`;
+                row.appendChild(confidenceCell);
+
+                const statusCell = document.createElement('td');
+                const statusIndicator = document.createElement('span');
+                statusIndicator.className = 'px-2 py-1 text-xs font-medium rounded-full';
+                if (result.success) {
+                    statusIndicator.classList.add('bg-green-100', 'text-green-800');
+                    statusIndicator.textContent = result.is_low_confidence
+                        ? '\u7f6e\u4fe1\u5ea6\u8f83\u4f4e'
+                        : '\u6210\u529f';
+                } else {
+                    statusIndicator.classList.add('bg-red-100', 'text-red-800');
+                    statusIndicator.textContent = '\u5931\u8d25';
+                }
+                statusCell.appendChild(statusIndicator);
+                row.appendChild(statusCell);
+
+                const actionCell = document.createElement('td');
+                if (result.redirect_url) {
+                    const detailButton = document.createElement('a');
+                    detailButton.href = new URL(result.redirect_url, window.location.origin).toString();
+                    detailButton.className = 'text-cyan-600 hover:text-cyan-800';
+                    detailButton.textContent = '\u67e5\u770b\u8be6\u60c5';
+                    actionCell.appendChild(detailButton);
+                } else {
+                    actionCell.textContent = '-';
+                }
+                row.appendChild(actionCell);
+
+                return row;
+            }
+
+            const results = sortResults(parseResults().map(normalizeResult));
+            if (!results.length) {
+                hideResultsTable('\u672a\u627e\u5230\u8bc6\u522b\u7ed3\u679c\u6570\u636e\u3002');
+                return;
+            }
+
+            const counts = {
+                bathroom: 0,
+                bedroom: 0,
+                kitchen: 0
+            };
+
+            results.forEach(result => {
+                if (counts[result.category] !== undefined) {
+                    counts[result.category] += 1;
+                }
+                resultsTableBody.appendChild(renderResultRow(result));
+            });
+
+            document.getElementById('bathroom-count').textContent = counts.bathroom;
+            document.getElementById('bedroom-count').textContent = counts.bedroom;
+            document.getElementById('kitchen-count').textContent = counts.kitchen;
+
+            categoryOrder.forEach(category => {
+                const count = counts[category];
+                const checkbox = document.getElementById(`${category}-checkbox`);
+                const card = document.getElementById(`${category}-card`);
+                if (!checkbox || !card) {
+                    return;
+                }
+                if (count === 0) {
+                    checkbox.disabled = true;
+                    card.classList.add('opacity-50', 'pointer-events-none');
+                }
+            });
+
+            function updateCardSelection(card, isSelected) {
+                if (!card) {
+                    return;
+                }
+                card.classList.toggle('selected', isSelected);
+            }
+
+            function updateRenovationButton() {
+                const selectedCheckboxes = Array.from(roomCheckboxes).filter(item => item.checked);
+                const count = selectedCheckboxes.length;
+                if (startRenovationBtn) {
+                    startRenovationBtn.disabled = count === 0;
+                }
+                if (selectedRoomCountSpan) {
+                    selectedRoomCountSpan.textContent = String(count);
+                }
+                if (selectionHint) {
+                    selectionHint.classList.toggle('hidden', count > 0);
+                }
+            }
+
+            roomCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const checkbox = this.querySelector('.room-checkbox');
+                    if (!checkbox || checkbox.disabled) {
+                        return;
+                    }
+                    checkbox.checked = !checkbox.checked;
+                    updateCardSelection(this, checkbox.checked);
+                    updateRenovationButton();
+                });
+            });
+
+            roomCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('click', function(event) {
+                    event.stopPropagation();
+                    updateCardSelection(this.closest('.room-card'), this.checked);
+                    updateRenovationButton();
+                });
+            });
+
+            updateRenovationButton();
+
+            if (startRenovationBtn) {
+                startRenovationBtn.addEventListener('click', function() {
+                    const selectedRooms = categoryOrder.filter(category => {
+                        const checkbox = document.getElementById(`${category}-checkbox`);
+                        return checkbox && checkbox.checked;
+                    });
+
+                    if (!selectedRooms.length) {
+                        if (selectionHint) {
+                            selectionHint.classList.remove('hidden');
+                        }
+                        return;
+                    }
+
+                    localStorage.setItem('selectedRooms', JSON.stringify(selectedRooms));
+                    localStorage.setItem('currentRoomIndex', '0');
+
+                    let targetUrl = `/${selectedRooms[0]}`;
+                    if (selectedRooms.length > 1) {
+                        targetUrl += '?part_of_sequence=true';
+                    }
+                    window.location.href = targetUrl;
+                });
+            }
+        });
+    </script>
+
+</body>
+</html> 

@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>布局选择管理 - 适老化无障碍环境数字设计与服务平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --header-height: 60px;
+            --primary-color: #3f6ad8;
+            --secondary-color: #5d78ff;
+            --accent-color: #f7b924;
+            --text-color: #495057;
+            --sidebar-bg: #001529;
+            --sidebar-active: #3f6ad8;
+        }
+        
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        /* 侧边栏 */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background-color: var(--sidebar-bg);
+            color: #fff;
+            z-index: 1000;
+            transition: all 0.3s;
+            box-shadow: 2px 0 6px rgba(0, 21, 41, 0.35);
+            overflow-y: auto;
+        }
+        
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        
+        .sidebar-brand span {
+            margin-left: 10px;
+        }
+        
+        .sidebar-menu {
+            padding: 16px 0;
+        }
+        
+        .sidebar-item {
+            padding: 12px 16px;
+            color: rgba(255, 255, 255, 0.65);
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        
+        .sidebar-item:hover {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        
+        .sidebar-item.active {
+            color: #fff;
+            background-color: var(--sidebar-active);
+        }
+        
+        .sidebar-item i {
+            width: 16px;
+            margin-right: 10px;
+            text-align: center;
+        }
+        
+        /* 主内容区 */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            transition: all 0.3s;
+        }
+        
+        .main-header {
+            height: var(--header-height);
+            background-color: #fff;
+            box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+        }
+        
+        .toggle-sidebar {
+            color: var(--text-color);
+            font-size: 20px;
+            cursor: pointer;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-dropdown {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: var(--primary-color);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+        }
+        
+        .user-name {
+            margin-right: 8px;
+            color: var(--text-color);
+        }
+        
+        .page-content {
+            padding: 24px;
+        }
+        
+        .page-header {
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .page-title {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-color);
+            margin: 0;
+        }
+        
+        .breadcrumb {
+            margin: 0;
+        }
+        
+        /* 布局选择卡片 */
+        .layouts-card {
+            background-color: #fff;
+            border-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .search-box {
+            flex: 0 0 300px;
+        }
+        
+        /* 布局方案表单 */
+        .solution-form {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .main-content.sidebar-active {
+                margin-left: var(--sidebar-width);
+            }
+            
+            .toolbar {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .search-box {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-home"></i>
+            <span>适老化无障碍环境</span>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a href="/admin/index" class="sidebar-item">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>控制面板</span>
+            </a>
+            <a href="/admin/users" class="sidebar-item">
+                <i class="fas fa-users"></i>
+                <span>用户管理</span>
+            </a>
+            <a href="/admin/orders" class="sidebar-item">
+                <i class="fas fa-shopping-cart"></i>
+                <span>订单管理</span>
+            </a>
+            <a href="/admin/accounts" class="sidebar-item">
+                <i class="fas fa-address-book"></i>
+                <span>账户管理</span>
+            </a>
+            <a href="/admin/layout-selections" class="sidebar-item active">
+                <i class="fas fa-th-large"></i>
+                <span>布局选择管理</span>
+            </a>
+            <a href="/admin/records" class="sidebar-item">
+                <i class="fas fa-history"></i>
+                <span>识别记录</span>
+            </a>
+            <a href="/admin/models" class="sidebar-item">
+                <i class="fas fa-brain"></i>
+                <span>模型管理</span>
+            </a>
+        </div>
+    </div>
+    
+    <!-- 主内容区 -->
+    <div class="main-content" id="mainContent">
+        <!-- 顶部导航 -->
+        <div class="main-header">
+            <div class="toggle-sidebar" id="toggleSidebar">
+                <i class="fas fa-bars"></i>
+            </div>
+            
+            <div class="header-right">
+                <div class="user-dropdown" id="userDropdown">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="user-name">管理员</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 页面内容 -->
+        <div class="page-content">
+            <div class="page-header">
+                <h1 class="page-title">布局选择管理</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/admin/index">首页</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">布局选择管理</li>
+                    </ol>
+                </nav>
+            </div>
+            
+            <!-- 布局选择列表 -->
+            <div class="layouts-card">
+                <div class="toolbar">
+                    <div class="filter-group">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-outline-primary" onclick="filterByType('all')">所有类型</button>
+                            <button type="button" class="btn btn-outline-primary" onclick="filterByType('bedroom')">卧室</button>
+                            <button type="button" class="btn btn-outline-primary" onclick="filterByType('bathroom')">卫生间</button>
+                            <button type="button" class="btn btn-outline-primary" onclick="filterByType('kitchen')">厨房</button>
+                        </div>
+                    </div>
+                    
+                    <div class="search-box">
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="searchInput" placeholder="搜索布局选择...">
+                            <button class="btn btn-outline-primary" type="button" id="searchBtn">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th width="40px">ID</th>
+                                <th>用户</th>
+                                <th>空间类型</th>
+                                <th>尺寸(长x宽)</th>
+                                <th>地址</th>
+                                <th>订单ID</th>
+                                <th>创建时间</th>
+                                <th>方案数量</th>
+                                <th width="200px">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="layoutTableBody">
+                            <!-- 布局选择数据会通过JavaScript加载 -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="pagination-info">
+                    <div>
+                        显示 <span id="startRecord">1</span> 到 <span id="endRecord">10</span> 条，共 <span id="totalRecords">0</span> 条记录
+                    </div>
+                    
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination" id="pagination">
+                            <!-- 分页会通过JavaScript生成 -->
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            
+            <!-- 添加布局方案表单 (默认隐藏) -->
+            <div class="solution-form" id="solutionForm" style="display: none;">
+                <h3>为布局 <span id="selectedLayoutId"></span> 添加方案</h3>
+                
+                <div class="mb-3">
+                    <label for="solutionTitle" class="form-label">方案标题</label>
+                    <input type="text" class="form-control" id="solutionTitle" placeholder="请输入方案标题">
+                </div>
+                
+                <div class="mb-3">
+                    <label for="solutionDescription" class="form-label">方案描述</label>
+                    <textarea class="form-control" id="solutionDescription" rows="3" placeholder="请输入方案描述"></textarea>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="renovationImageUrl" class="form-label">效果图URL</label>
+                            <input type="text" class="form-control" id="renovationImageUrl" placeholder="请输入效果图URL">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="blueprintUrl" class="form-label">图纸URL</label>
+                            <input type="text" class="form-control" id="blueprintUrl" placeholder="请输入图纸URL">
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="solutionPrice" class="form-label">价格(元)</label>
+                    <input type="number" class="form-control" id="solutionPrice" placeholder="请输入方案价格">
+                </div>
+                
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-primary" onclick="createSolution()">创建方案</button>
+                    <button type="button" class="btn btn-success" onclick="generateSolutions()">自动生成多个方案</button>
+                    <button type="button" class="btn btn-secondary" onclick="cancelAddSolution()">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 侧边栏切换
+        document.getElementById('toggleSidebar').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+            document.getElementById('mainContent').classList.toggle('sidebar-active');
+        });
+        
+        // 页面初始化时加载数据
+        let currentPage = 1;
+        let perPage = 10;
+        let currentFilter = 'all';
+        let currentSearchQuery = '';
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            loadLayoutSelections();
+            
+            // 搜索按钮点击事件
+            document.getElementById('searchBtn').addEventListener('click', function() {
+                currentSearchQuery = document.getElementById('searchInput').value.trim();
+                currentPage = 1;
+                loadLayoutSelections();
+            });
+            
+            // 搜索框回车事件
+            document.getElementById('searchInput').addEventListener('keyup', function(event) {
+                if (event.key === 'Enter') {
+                    currentSearchQuery = this.value.trim();
+                    currentPage = 1;
+                    loadLayoutSelections();
+                }
+            });
+        });
+        
+        // 加载布局选择数据
+        function loadLayoutSelections() {
+            // 构建API URL
+            let url = `/api/admin/layout-selections?page=${currentPage}&per_page=${perPage}`;
+            
+            if (currentFilter !== 'all') {
+                url += `&recognition_type=${currentFilter}`;
+            }
+            
+            if (currentSearchQuery) {
+                url += `&search=${encodeURIComponent(currentSearchQuery)}`;
+            }
+            
+            // 发起API请求
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        renderLayoutTable(data.data.items);
+                        updatePagination(data.data);
+                    } else {
+                        alert('获取布局选择数据失败: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching layout selections:', error);
+                    alert('获取布局选择数据时出错，请稍后再试');
+                });
+        }
+        
+        // 渲染布局选择表格
+        function renderLayoutTable(layouts) {
+            const tableBody = document.getElementById('layoutTableBody');
+            tableBody.innerHTML = '';
+            
+            if (layouts.length === 0) {
+                const row = document.createElement('tr');
+                row.innerHTML = '<td colspan="7" class="text-center">没有找到布局选择数据</td>';
+                tableBody.appendChild(row);
+                return;
+            }
+            
+            layouts.forEach(layout => {
+                const row = document.createElement('tr');
+                
+                // 计算方案数量
+                const solutionsCount = layout.solutions ? layout.solutions.length : 0;
+                
+                row.innerHTML = `
+                    <td>${layout.id}</td>
+                    <td>${layout.user_name || '未知用户'}</td>
+                    <td>${layout.recognition_type || '未知类型'}</td>
+                    <td>${layout.room_length || 0} x ${layout.room_width || 0} m</td>
+                    <td>${getAddressString(layout)}</td>
+                    <td>${getOrderIdString(layout)}</td>
+                    <td>${layout.create_time || ''}</td>
+                    <td>${solutionsCount}</td>
+                    <td>
+                        <button class="btn btn-sm btn-primary" onclick="viewSolutions(${layout.id})">查看方案</button>
+                        <button class="btn btn-sm btn-success" onclick="showAddSolutionForm(${layout.id})">添加方案</button>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // 更新分页信息
+        function updatePagination(data) {
+            document.getElementById('startRecord').textContent = ((data.page - 1) * data.per_page) + 1;
+            document.getElementById('endRecord').textContent = Math.min(data.page * data.per_page, data.total);
+            document.getElementById('totalRecords').textContent = data.total;
+            
+            // 生成分页链接
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = '';
+            
+            // 上一页
+            const prevItem = document.createElement('li');
+            prevItem.className = `page-item ${data.page <= 1 ? 'disabled' : ''}`;
+            prevItem.innerHTML = `<a class="page-link" href="#" onclick="goToPage(${data.page - 1})">上一页</a>`;
+            pagination.appendChild(prevItem);
+            
+            // 页码
+            for (let i = 1; i <= data.pages; i++) {
+                const pageItem = document.createElement('li');
+                pageItem.className = `page-item ${i === data.page ? 'active' : ''}`;
+                pageItem.innerHTML = `<a class="page-link" href="#" onclick="goToPage(${i})">${i}</a>`;
+                pagination.appendChild(pageItem);
+            }
+            
+            // 下一页
+            const nextItem = document.createElement('li');
+            nextItem.className = `page-item ${data.page >= data.pages ? 'disabled' : ''}`;
+            nextItem.innerHTML = `<a class="page-link" href="#" onclick="goToPage(${data.page + 1})">下一页</a>`;
+            pagination.appendChild(nextItem);
+        }
+        
+        // 切换页码
+        function goToPage(page) {
+            if (page < 1) return;
+            currentPage = page;
+            loadLayoutSelections();
+        }
+        
+        // 按类型筛选
+        function filterByType(type) {
+            currentFilter = type;
+            currentPage = 1;
+            loadLayoutSelections();
+        }
+        
+        // 显示添加方案表单
+        function showAddSolutionForm(layoutId) {
+            document.getElementById('selectedLayoutId').textContent = layoutId;
+            document.getElementById('solutionForm').style.display = 'block';
+            // 滚动到表单位置
+            document.getElementById('solutionForm').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 取消添加方案
+        function cancelAddSolution() {
+            document.getElementById('solutionForm').style.display = 'none';
+            // 清空表单
+            document.getElementById('solutionTitle').value = '';
+            document.getElementById('solutionDescription').value = '';
+            document.getElementById('renovationImageUrl').value = '';
+            document.getElementById('blueprintUrl').value = '';
+            document.getElementById('solutionPrice').value = '';
+        }
+        
+        // 创建方案
+        function createSolution() {
+            const layoutId = document.getElementById('selectedLayoutId').textContent;
+            
+            // 获取表单数据
+            const data = {
+                layout_id: parseInt(layoutId),
+                title: document.getElementById('solutionTitle').value,
+                description: document.getElementById('solutionDescription').value,
+                render_image_url: document.getElementById('renovationImageUrl').value,
+                blueprint_url: document.getElementById('blueprintUrl').value,
+                price: parseFloat(document.getElementById('solutionPrice').value)
+            };
+            
+            // 验证必填字段
+            if (!data.title || !data.description || !data.price) {
+                alert('请填写必填字段: 标题、描述和价格');
+                return;
+            }
+            
+            // 发送API请求
+            fetch('/api/admin/create-layout-solution', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert('方案创建成功!');
+                    cancelAddSolution();
+                    loadLayoutSelections();
+                } else {
+                    alert('方案创建失败: ' + result.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error creating solution:', error);
+                alert('创建方案时出错，请稍后再试');
+            });
+        }
+        
+        // 自动生成多个方案
+        function generateSolutions() {
+            const layoutId = document.getElementById('selectedLayoutId').textContent;
+            
+            // 询问要生成的方案数量
+            const numSolutions = prompt('请输入要生成的方案数量 (默认为3)', '3');
+            if (numSolutions === null) return;
+            
+            // 询问基础价格
+            const basePrice = prompt('请输入方案基础价格 (默认为5000元)', '5000');
+            if (basePrice === null) return;
+            
+            // 发送API请求
+            fetch(`/api/admin/generate-layout-solutions/${layoutId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    num_solutions: parseInt(numSolutions),
+                    base_price: parseFloat(basePrice)
+                })
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.success) {
+                    alert(`成功生成 ${result.solutions.length} 个方案!`);
+                    cancelAddSolution();
+                    loadLayoutSelections();
+                } else {
+                    alert('生成方案失败: ' + result.message);
+                }
+            })
+            .catch(error => {
+                console.error('Error generating solutions:', error);
+                alert('生成方案时出错，请稍后再试');
+            });
+        }
+        
+        // 查看方案
+        function viewSolutions(layoutId) {
+            window.open(`/api/layout-solutions/${layoutId}`, '_blank');
+        }
+        
+        // Helper function to generate address string
+        function getAddressString(layout) {
+            // First check if we have associated order with address
+            if (layout.order && layout.order.id) {
+                if (layout.order.address_province || layout.order.address_city || 
+                    layout.order.address_district || layout.order.address_detail) {
+                    const orderAddressParts = [
+                        layout.order.address_province || '',
+                        layout.order.address_city || '',
+                        layout.order.address_district || '',
+                        layout.order.address_detail || ''
+                    ];
+                    return orderAddressParts.filter(part => part).join('');
+                }
+            }
+            
+            // Then check if we have associated account with address
+            if (layout.account) {
+                const accountAddressParts = [
+                    layout.account.address_province || '',
+                    layout.account.address_city || '',
+                    layout.account.address_district || '',
+                    layout.account.address_detail || ''
+                ];
+                return accountAddressParts.filter(part => part).join('');
+            }
+            
+            // If we have related_account_id but no account data loaded
+            if (layout.related_account_id) {
+                return `账户ID: ${layout.related_account_id}`;
+            }
+            
+            return '-';
+        }
+        
+        // Helper function to get order ID display
+        function getOrderIdString(layout) {
+            // First check if we have associated order object
+            if (layout.order && layout.order.id) {
+                return layout.order.id;
+            }
+            
+            // Then check direct order_id property
+            if (layout.order_id) {
+                return layout.order_id;
+            }
+            
+            // Finally check legacy related_order_id
+            if (layout.related_order_id) {
+                return `(旧)${layout.related_order_id}`;
+            }
+            
+            return '-';
+        }
+    </script>
+</body>
+</html> 

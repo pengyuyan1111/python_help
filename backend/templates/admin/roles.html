@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>角色管理 - 适老化无障碍环境数字设计与服务平台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --sidebar-width: 250px;
+            --header-height: 60px;
+            --primary-color: #3f6ad8;
+            --secondary-color: #5d78ff;
+            --accent-color: #f7b924;
+            --text-color: #495057;
+            --sidebar-bg: #001529;
+            --sidebar-active: #3f6ad8;
+        }
+        
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        /* 侧边栏 */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: var(--sidebar-width);
+            height: 100vh;
+            background-color: var(--sidebar-bg);
+            color: #fff;
+            z-index: 1000;
+            transition: all 0.3s;
+            box-shadow: 2px 0 6px rgba(0, 21, 41, 0.35);
+            overflow-y: auto;
+        }
+        
+        .sidebar-brand {
+            height: var(--header-height);
+            display: flex;
+            align-items: center;
+            padding: 0 16px;
+            font-size: 18px;
+            font-weight: 600;
+            color: #fff;
+            background-color: rgba(0, 0, 0, 0.2);
+        }
+        
+        .sidebar-brand span {
+            margin-left: 10px;
+        }
+        
+        .sidebar-menu {
+            padding: 16px 0;
+        }
+        
+        .sidebar-menu-item {
+            display: block;
+            padding: 12px 24px;
+            color: rgba(255, 255, 255, 0.65);
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+        
+        .sidebar-menu-item:hover {
+            color: #fff;
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+        
+        .sidebar-menu-item.active {
+            color: #fff;
+            background-color: var(--sidebar-active);
+        }
+        
+        .sidebar-menu-item i {
+            margin-right: 10px;
+            width: 16px;
+            text-align: center;
+        }
+        
+        .sidebar-menu-title {
+            display: block;
+            padding: 12px 24px;
+            color: rgba(255, 255, 255, 0.45);
+            font-size: 12px;
+            margin-top: 16px;
+            text-transform: uppercase;
+        }
+        
+        /* 主要内容 */
+        .main-content {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+        
+        /* 顶部导航 */
+        .main-header {
+            height: var(--header-height);
+            background-color: #fff;
+            box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+        
+        .toggle-sidebar {
+            font-size: 18px;
+            cursor: pointer;
+            color: #333;
+        }
+        
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-dropdown {
+            margin-left: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background-color: #e6f7ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            margin-right: 8px;
+        }
+        
+        .user-name {
+            margin-right: 8px;
+            font-size: 14px;
+        }
+        
+        /* 页面内容 */
+        .page-content {
+            padding: 24px;
+        }
+        
+        .page-header {
+            margin-bottom: 24px;
+        }
+        
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        
+        .breadcrumb {
+            margin-bottom: 0;
+        }
+        
+        /* 角色表格 */
+        .role-table-wrapper {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        
+        .permissions-card {
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+        
+        .permission-group {
+            margin-bottom: 20px;
+        }
+        
+        .permission-group-title {
+            font-weight: 600;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .permission-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .main-content.sidebar-active {
+                margin-left: var(--sidebar-width);
+            }
+            
+            .toolbar {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 侧边栏 -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <i class="fas fa-home"></i>
+            <span>适老化无障碍环境</span>
+        </div>
+        
+        <div class="sidebar-menu">
+            <a href="/admin/index" class="sidebar-menu-item">
+                <i class="fas fa-tachometer-alt"></i> 系统概览
+            </a>
+            
+            <span class="sidebar-menu-title">系统管理</span>
+            
+            <a href="/admin/users" class="sidebar-menu-item">
+                <i class="fas fa-users"></i> 用户管理
+            </a>
+            
+            <a href="/admin/roles" class="sidebar-menu-item active">
+                <i class="fas fa-user-tag"></i> 角色管理
+            </a>
+            
+            <span class="sidebar-menu-title">识别管理</span>
+            
+            <a href="/admin/records" class="sidebar-menu-item">
+                <i class="fas fa-list"></i> 识别记录
+            </a>
+            
+            <a href="/admin/models" class="sidebar-menu-item">
+                <i class="fas fa-brain"></i> 模型管理
+            </a>
+            
+            <span class="sidebar-menu-title">订单管理</span>
+            
+            <a href="/admin/orders" class="sidebar-menu-item">
+                <i class="fas fa-shopping-cart"></i> 订单列表
+            </a>
+            
+            <span class="sidebar-menu-title">系统监控</span>
+            
+            <a href="/admin/logs" class="sidebar-menu-item">
+                <i class="fas fa-history"></i> 系统日志
+            </a>
+        </div>
+    </div>
+    
+    <!-- 主要内容 -->
+    <div class="main-content" id="mainContent">
+        <!-- 顶部导航 -->
+        <div class="main-header">
+            <div class="toggle-sidebar" id="toggleSidebar">
+                <i class="fas fa-bars"></i>
+            </div>
+            
+            <div class="header-right">
+                <div class="user-dropdown" id="userDropdown">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <span class="user-name">管理员</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 页面内容 -->
+        <div class="page-content">
+            <div class="page-header">
+                <h1 class="page-title">角色管理</h1>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb">
+                        <li class="breadcrumb-item"><a href="/admin/index">首页</a></li>
+                        <li class="breadcrumb-item active" aria-current="page">角色管理</li>
+                    </ol>
+                </nav>
+            </div>
+            
+            <!-- 角色列表 -->
+            <div class="role-table-wrapper">
+                <div class="toolbar">
+                    <div>
+                        <button class="btn btn-primary" id="addRoleBtn">
+                            <i class="fas fa-plus"></i> 添加角色
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover">
+                        <thead>
+                            <tr>
+                                <th width="50">序号</th>
+                                <th width="200">角色名称</th>
+                                <th>角色描述</th>
+                                <th width="150">创建时间</th>
+                                <th width="200">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="roleTableBody">
+                            <tr>
+                                <td>1</td>
+                                <td>管理员</td>
+                                <td>系统管理员，拥有所有权限</td>
+                                <td>2024-05-01</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary edit-btn" data-id="admin">权限设置</button>
+                                    <button class="btn btn-sm btn-info edit-btn" data-id="admin">编辑</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>2</td>
+                                <td>操作员</td>
+                                <td>普通操作员，有基本操作权限</td>
+                                <td>2024-05-01</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary edit-btn" data-id="operator">权限设置</button>
+                                    <button class="btn btn-sm btn-info edit-btn" data-id="operator">编辑</button>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>3</td>
+                                <td>访客</td>
+                                <td>访客账号，仅有查看权限</td>
+                                <td>2024-05-01</td>
+                                <td>
+                                    <button class="btn btn-sm btn-primary edit-btn" data-id="guest">权限设置</button>
+                                    <button class="btn btn-sm btn-info edit-btn" data-id="guest">编辑</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- 权限设置卡片 -->
+            <div class="permissions-card">
+                <h3 class="mb-3">角色权限设置 - <span id="currentRoleName">管理员</span></h3>
+                
+                <div class="permission-group">
+                    <div class="permission-group-title">
+                        <div class="form-check">
+                            <input class="form-check-input group-checkbox" type="checkbox" id="userManagement" checked>
+                            <label class="form-check-label" for="userManagement">
+                                用户管理权限
+                            </label>
+                        </div>
+                    </div>
+                    <div class="permission-list">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="user-view" checked>
+                            <label class="form-check-label" for="user-view">
+                                查看用户
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="user-add" checked>
+                            <label class="form-check-label" for="user-add">
+                                添加用户
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="user-edit" checked>
+                            <label class="form-check-label" for="user-edit">
+                                编辑用户
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="user-delete" checked>
+                            <label class="form-check-label" for="user-delete">
+                                删除用户
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="permission-group">
+                    <div class="permission-group-title">
+                        <div class="form-check">
+                            <input class="form-check-input group-checkbox" type="checkbox" id="recognitionManagement" checked>
+                            <label class="form-check-label" for="recognitionManagement">
+                                识别管理权限
+                            </label>
+                        </div>
+                    </div>
+                    <div class="permission-list">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="record-view" checked>
+                            <label class="form-check-label" for="record-view">
+                                查看识别记录
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="record-delete" checked>
+                            <label class="form-check-label" for="record-delete">
+                                删除识别记录
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="model-view" checked>
+                            <label class="form-check-label" for="model-view">
+                                查看模型
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="model-update" checked>
+                            <label class="form-check-label" for="model-update">
+                                更新模型
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="permission-group">
+                    <div class="permission-group-title">
+                        <div class="form-check">
+                            <input class="form-check-input group-checkbox" type="checkbox" id="systemMonitoring" checked>
+                            <label class="form-check-label" for="systemMonitoring">
+                                系统监控权限
+                            </label>
+                        </div>
+                    </div>
+                    <div class="permission-list">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="log-view" checked>
+                            <label class="form-check-label" for="log-view">
+                                查看系统日志
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <button class="btn btn-primary" id="savePermissionsBtn">保存权限设置</button>
+                    <button class="btn btn-outline-secondary ms-2" id="cancelPermissionsBtn">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 添加/编辑角色模态框 -->
+    <div class="modal fade" id="roleModal" tabindex="-1" aria-labelledby="roleModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="roleModalLabel">添加角色</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="roleForm">
+                        <input type="hidden" id="roleId">
+                        
+                        <div class="mb-3">
+                            <label for="roleName" class="form-label">角色名称</label>
+                            <input type="text" class="form-control" id="roleName" required>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="roleDescription" class="form-label">角色描述</label>
+                            <textarea class="form-control" id="roleDescription" rows="3" required></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="saveRoleBtn">保存</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 侧边栏切换
+            const toggleSidebar = document.getElementById('toggleSidebar');
+            const sidebar = document.getElementById('sidebar');
+            const mainContent = document.getElementById('mainContent');
+            
+            toggleSidebar.addEventListener('click', function() {
+                sidebar.classList.toggle('active');
+                mainContent.classList.toggle('sidebar-active');
+            });
+            
+            // 用户下拉菜单
+            const userDropdown = document.getElementById('userDropdown');
+            userDropdown.addEventListener('click', function() {
+                // 用户下拉菜单
+                const dropdown = document.createElement('div');
+                dropdown.className = 'dropdown-menu';
+                dropdown.innerHTML = `
+                    <a class="dropdown-item" href="/admin/profile">
+                        <i class="fas fa-user-circle mr-2"></i> 个人信息
+                    </a>
+                    <a class="dropdown-item" href="/admin/settings">
+                        <i class="fas fa-cog mr-2"></i> 系统设置
+                    </a>
+                    <div class="dropdown-divider"></div>
+                    <a class="dropdown-item" href="#" id="logoutBtn">
+                        <i class="fas fa-sign-out-alt mr-2"></i> 退出登录
+                    </a>
+                `;
+                
+                // 处理退出登录
+                dropdown.querySelector('#logoutBtn').addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (confirm('确定要退出登录吗？')) {
+                        fetch('/admin/api/logout', {
+                            method: 'POST'
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                window.location.href = '/admin/login';
+                            }
+                        });
+                    }
+                });
+            });
+            
+            // 角色模态框
+            const roleModal = new bootstrap.Modal(document.getElementById('roleModal'));
+            const addRoleBtn = document.getElementById('addRoleBtn');
+            const saveRoleBtn = document.getElementById('saveRoleBtn');
+            
+            // "添加角色"按钮点击事件
+            addRoleBtn.addEventListener('click', function() {
+                document.getElementById('roleModalLabel').textContent = '添加角色';
+                document.getElementById('roleForm').reset();
+                document.getElementById('roleId').value = '';
+                roleModal.show();
+            });
+            
+            // "保存"按钮点击事件
+            saveRoleBtn.addEventListener('click', function() {
+                const roleId = document.getElementById('roleId').value;
+                const roleName = document.getElementById('roleName').value;
+                const roleDescription = document.getElementById('roleDescription').value;
+                
+                if (!roleName || !roleDescription) {
+                    alert('请填写完整信息');
+                    return;
+                }
+                
+                // 这里应该发送请求到后端API
+                console.log('保存角色信息:', {
+                    id: roleId || null,
+                    name: roleName,
+                    description: roleDescription
+                });
+                
+                // 模拟保存成功
+                alert('保存成功');
+                roleModal.hide();
+                
+                // 刷新角色列表
+                loadRoles();
+            });
+            
+            // 权限组联动选择
+            const groupCheckboxes = document.querySelectorAll('.group-checkbox');
+            groupCheckboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const group = this.closest('.permission-group');
+                    const checkboxes = group.querySelectorAll('.permission-list input[type="checkbox"]');
+                    checkboxes.forEach(cb => {
+                        cb.checked = this.checked;
+                    });
+                });
+            });
+            
+            // 保存权限设置
+            const savePermissionsBtn = document.getElementById('savePermissionsBtn');
+            savePermissionsBtn.addEventListener('click', function() {
+                const permissions = {};
+                
+                // 收集用户管理权限
+                permissions.userManagement = {
+                    view: document.getElementById('user-view').checked,
+                    add: document.getElementById('user-add').checked,
+                    edit: document.getElementById('user-edit').checked,
+                    delete: document.getElementById('user-delete').checked
+                };
+                
+                // 收集识别管理权限
+                permissions.recognitionManagement = {
+                    recordView: document.getElementById('record-view').checked,
+                    recordDelete: document.getElementById('record-delete').checked,
+                    modelView: document.getElementById('model-view').checked,
+                    modelUpdate: document.getElementById('model-update').checked
+                };
+                
+                // 收集系统监控权限
+                permissions.systemMonitoring = {
+                    logView: document.getElementById('log-view').checked
+                };
+                
+                // 这里应该发送请求到后端API
+                console.log('保存权限设置:', {
+                    role: document.getElementById('currentRoleName').textContent,
+                    permissions: permissions
+                });
+                
+                // 模拟保存成功
+                alert('权限设置保存成功');
+            });
+            
+            // 权限设置按钮点击事件
+            const permissionBtns = document.querySelectorAll('.btn-primary.edit-btn');
+            permissionBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const roleId = this.getAttribute('data-id');
+                    const roleName = this.closest('tr').querySelector('td:nth-child(2)').textContent;
+                    document.getElementById('currentRoleName').textContent = roleName;
+                    
+                    // 这里应该从后端API获取角色权限
+                    loadRolePermissions(roleId);
+                    
+                    // 滚动到权限设置区域
+                    document.querySelector('.permissions-card').scrollIntoView({ behavior: 'smooth' });
+                });
+            });
+            
+            // 编辑角色按钮点击事件
+            const editBtns = document.querySelectorAll('.btn-info.edit-btn');
+            editBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const roleId = this.getAttribute('data-id');
+                    const roleName = this.closest('tr').querySelector('td:nth-child(2)').textContent;
+                    const roleDescription = this.closest('tr').querySelector('td:nth-child(3)').textContent;
+                    
+                    document.getElementById('roleModalLabel').textContent = '编辑角色';
+                    document.getElementById('roleId').value = roleId;
+                    document.getElementById('roleName').value = roleName;
+                    document.getElementById('roleDescription').value = roleDescription;
+                    
+                    roleModal.show();
+                });
+            });
+        });
+        
+        // 加载角色列表
+        function loadRoles() {
+            // 这里应该是从后端API获取数据
+            // 现在使用已有的数据
+            console.log('加载角色列表');
+        }
+        
+        // 加载角色权限
+        function loadRolePermissions(roleId) {
+            // 这里应该是从后端API获取数据
+            console.log('加载角色权限:', roleId);
+            
+            // 模拟不同角色的权限
+            if (roleId === 'admin') {
+                // 管理员拥有所有权限
+                document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.checked = true;
+                });
+            } else if (roleId === 'operator') {
+                // 操作员有部分权限
+                document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.checked = false;
+                });
+                
+                // 用户权限
+                document.getElementById('user-view').checked = true;
+                document.getElementById('userManagement').checked = false;
+                
+                // 识别管理权限
+                document.getElementById('record-view').checked = true;
+                document.getElementById('model-view').checked = true;
+                document.getElementById('recognitionManagement').checked = false;
+                
+                // 系统监控权限
+                document.getElementById('log-view').checked = true;
+            } else if (roleId === 'guest') {
+                // 访客只有查看权限
+                document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                    cb.checked = false;
+                });
+                
+                // 只有查看权限
+                document.getElementById('user-view').checked = true;
+                document.getElementById('record-view').checked = true;
+                document.getElementById('model-view').checked = true;
+                document.getElementById('log-view').checked = false;
+                
+                document.getElementById('userManagement').checked = false;
+                document.getElementById('recognitionManagement').checked = false;
+                document.getElementById('systemMonitoring').checked = false;
+            }
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,2080 @@
+﻿<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>鏂规閫夋嫨 - 鏅鸿兘瀹跺眳瀹氬埗</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <!-- 娣诲姞Three.js?-->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <style>
+        /* Styles for tab buttons and content (from combined_solutions.html) */
+        .tab-button {
+            padding: 10px 20px;
+            cursor: pointer;
+            background-color: #e2e8f0;
+            color: #4a5568;
+            border: none;
+            border-radius: 8px 8px 0 0;
+            margin-right: 2px; /* Adjust spacing */
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .tab-button.active {
+            background-color: #4299e1; /* Blue-500 */
+            color: white;
+            position: relative;
+            z-index: 1; /* Bring active tab forward */
+        }
+        .tab-button:hover:not(.active) {
+            background-color: #cbd5e0;
+        }
+        .tab-content {
+            display: none;
+            background-color: white;
+            border: 1px solid #e2e8f0; /* Add border for separation */
+            border-top: none; /* Remove top border as it's covered by buttons */
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            min-height: 60vh; 
+            overflow: hidden; /* Contain iframe */
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tab-content iframe {
+            width: 100%;
+            height: 75vh; 
+            border: none;
+            display: block; 
+        }
+        /* Ensure tab containers are block elements */
+        #tab-buttons-container, #tab-contents-container {
+             display: block; /* Override potential hidden class */
+        }
+
+        /* Hide default view when combined is active */
+        #default-view-container.hidden {
+             display: none;
+        }
+        /* Hide combined view when default is active */
+         #tab-buttons-container.hidden, #tab-contents-container.hidden {
+             display: none;
+        }
+
+        /* Selection Flash Animation */
+        .card-selected-flash {
+            animation: card-flash 0.5s ease-out;
+        }
+
+        @keyframes card-flash {
+            0% { background-color: rgba(59, 130, 246, 0.1); } /* Tailwind blue-500 with low opacity */
+            100% { background-color: white; } /* Adjust if card background is different */
+        }
+        
+        /* Shopping Cart Button Styles */
+        .shopping-cart-button {
+            position: fixed;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 100;
+            background: linear-gradient(135deg, #4299e1, #667eea);
+            color: white;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+        
+        .shopping-cart-button:hover {
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2);
+            color: white;
+        }
+        
+        .shopping-cart-button i {
+            font-size: 24px;
+        }
+        
+        .shopping-cart-button .cart-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background-color: #ef4444;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        /* Image Viewer Modal Styles */
+        #imageViewerModal {
+            transition: opacity 0.3s ease;
+        }
+        
+        #modal-backdrop {
+            transition: opacity 0.3s ease;
+        }
+        
+        #modal-image {
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* 澧炲己鍥剧墖鎮仠鏁堟灉 */
+        .image-zoomable {
+            transition: all 0.3s ease;
+        }
+        
+        .image-zoomable:hover {
+            cursor: zoom-in;
+            filter: brightness(1.05);
+        }
+        
+        /* 3D瑙嗗浘瀹瑰櫒鏍峰紡 */
+        .model-viewer-container {
+            width: 100%;
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.5rem;
+            background-color: #f0f0f0;
+            cursor: zoom-in; /* 娣诲姞鏀惧ぇ鍏夋爣 */
+        }
+        
+        .model-viewer-container canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .model-controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            z-index: 10;
+        }
+
+        /* 3D瑙嗗浘妯℃鏍峰紡 */
+        #modelViewerModal {
+            transition: opacity 0.3s ease;
+        }
+
+        /* 寮哄埗灏嗘ā鎬佹缃簬椤跺眰 */
+        .force-on-top {
+            z-index: 9999 !important;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-800 min-h-screen">
+    <!-- 椤甸潰鑳屾櫙缃戞牸 -->
+    <div class="fixed inset-0 z-0 opacity-20">
+        <div class="absolute inset-0" style="background-image: linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px); background-size: 20px 20px;"></div>
+    </div>
+    
+    <!-- 椤甸潰涓讳綋鍐呭 -->
+    <div class="container max-w-screen-xl mx-auto px-4 py-8 relative z-10 mt-16" 
+         data-selected-solution-id="{{ selected_solution_id|default(0) }}"
+         data-layout-id="{{ layout_id }}"
+         data-user-logged-in="{{ 'true' if current_user.is_authenticated else 'false' }}">
+        
+        <!-- Tab Buttons Container (for combined view) -->
+        <div id="tab-buttons-container" class="hidden mb-0">
+             <h2 class="text-2xl font-bold mb-4 text-blue-800 text-center">缁煎悎鏀规柟妗堥?/h2>
+            <div id="tab-buttons" class="flex border-b border-gray-300">
+                <!-- Buttons will be generated here by JS -->
+            </div>
+        </div>
+
+        <!-- Tab Content Container (for combined view) -->
+        <div id="tab-contents-container" class="hidden">
+             <div id="tab-contents" class="bg-white rounded-b-lg shadow-md">
+                <!-- Content will be generated here by JS -->
+             </div>
+        </div>
+
+        <!-- Default View Container (for single solution view) -->
+        <div id="default-view-container">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold mb-2 text-blue-800">瀹氬埗鏂规閫夋嫨</h2>
+            <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto rounded-full"></div>
+        </div>
+        
+        <!-- 鏄剧ずFlash娑堟伅 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert {% if category == 'success' %}bg-green-100 text-green-700 border border-green-300{% elif category == 'danger' %}bg-red-100 text-red-700 border border-red-300{% elif category == 'warning' %}bg-yellow-100 text-yellow-700 border border-yellow-300{% else %}bg-blue-100 text-blue-700 border border-blue-300{% endif %} px-4 py-3 rounded-lg mb-6">
+                        <div class="flex">
+                            <div class="py-1 mr-2">
+                                {% if category == 'success' %}
+                                    <i class="fas fa-check-circle"></i>
+                                {% elif category == 'danger' %}
+                                    <i class="fas fa-exclamation-circle"></i>
+                                {% elif category == 'warning' %}
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                {% else %}
+                                    <i class="fas fa-info-circle"></i>
+                                {% endif %}
+                            </div>
+                            <div>{{ message }}</div>
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <div class="mb-8">
+            <div class="glass-card bg-white shadow-md border border-gray-200 rounded-xl p-6 transform transition hover:shadow-lg">
+                <div class="flex items-center">
+                    <div class="mr-3 text-blue-600">
+                        <i class="fas fa-lightbulb text-xl"></i>
+                    </div>
+                    <div>
+                        <p class="text-gray-700">璇锋煡鐪嬩互涓嬩负鎮ㄧ敓鎴愮殑瀹氬埗鏂规锛屾嫨鏈㈤€傚悎鎮ㄧ殑涓釜鏂规杩涜纭纭鍚庡彲浠ョ敓鎴愯鍗?/p>
+                        <p class="text-gray-500 text-sm mt-1">鏂规宸叉寜鐓т笌鎮ㄦ埧闂村昂瀵哥殑鐩镐技搴︽帓搴忥紝鏈㈤€傚悎鐨勬柟妗堝皢鏄剧ず鍦ㄦ渶涓婃柟?/p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if error_message %}
+        <div class="mb-8">
+            <div class="glass-card bg-yellow-50 border border-yellow-200 rounded-xl p-6 shadow-md">
+                <h4 class="text-lg font-semibold text-yellow-700 mb-2 flex items-center">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>娓╅Θ鎻愮ず
+                </h4>
+                <p class="text-gray-700 mb-4">{{ error_message }}</p>
+                <hr class="border-yellow-200 my-4">
+                <p class="text-gray-600 text-sm">鎮ㄥ彲浠ョ◢鍚庡啀鍥炴潵鏌ョ湅锛屾垨鑰呰仈绯诲鏈嶈幏鍙栧府鍔?/p>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if solutions and solutions|length > 0 %}
+        <div class="solutions-grid">
+            {% for solution in solutions %}
+            <div class="mb-8">
+                <div class="solution-card glass-card bg-white border-2 {% if solution.id == selected_solution_id %}border-blue-500 shadow-lg shadow-blue-100{% else %}border-gray-200 hover:border-blue-300{% endif %} rounded-xl overflow-hidden transition-all duration-300" data-solution-id="{{ solution.id }}">
+                    <div class="card-header bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 flex justify-between items-center border-b border-gray-200">
+                        <h5 class="text-lg font-semibold m-0 flex items-center">
+                            <span class="text-blue-700">{{ solution.title }}</span>
+                            {% if solution.similarity_score is defined %}
+                                <span class="ml-3 inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gradient-to-r from-green-500 to-emerald-500 text-white">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    鍖归厤? {{ (100 - solution.similarity_score*10)|round(1) }}%
+                                </span>
+                            {% endif %}
+                        </h5>
+                        <div class="flex items-center">
+                            <label for="solution{{ solution.id }}" class="mr-2 text-gray-700 cursor-pointer hover:text-blue-700 transition">閫夋嫨姝ゆ柟?/label>
+                            <input class="solution-radio w-5 h-5 bg-white border-2 border-gray-300 rounded-full focus:ring-blue-500 focus:ring-offset-0 checked:bg-blue-700 checked:border-blue-700 cursor-pointer" 
+                                type="radio" name="solution" id="solution{{ solution.id }}" 
+                                value="{{ solution.id }}" {% if solution.id == selected_solution_id %}checked{% endif %}
+                                data-solution-id="{{ solution.id }}">
+                        </div>
+                    </div>
+                    <div class="card-body p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                            <div class="space-y-4">
+                                <div>
+                                    <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                        <i class="fas fa-clipboard-list mr-2 text-blue-600"></i>鏂规鎻忚堪
+                                    </h6>
+                                    <p class="text-gray-700">{{ solution.description }}</p>
+                                </div>
+                                {% if solution.layout %}
+                                <div>
+                                    <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                        <i class="fas fa-ruler-combined mr-2 text-blue-600"></i>鎴块棿灏哄
+                                    </h6>
+                                    <div class="flex flex-wrap gap-2">
+                                        <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
+                                            <i class="fas fa-arrows-alt-h mr-1 text-blue-500"></i>
+                                            ? {{ "%.3f"|format(solution.layout.room_length) }}?
+                                        </span>
+                                        <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
+                                            <i class="fas fa-arrows-alt-v mr-1 text-blue-500"></i>
+                                            ? {{ "%.3f"|format(solution.layout.room_width) }}?
+                                        </span>
+                                        <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-sm">
+                                            <i class="fas fa-expand-alt mr-1 text-blue-500"></i>
+                                        ? {{ "%.3f"|format(solution.layout.room_height) }}?
+                                        </span>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div>
+                                <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                    <i class="fas fa-camera mr-2 text-blue-600"></i>3D妯″瀷?
+                                </h6>
+                                <!-- 濮嬬粓浣跨敤3D瑙嗗浘 -->
+                                <div class="relative rounded-lg overflow-hidden shadow-md hover:shadow-lg transition duration-300 group">
+                                    <div id="3d-viewer-{{ solution.id }}" class="model-viewer-container" 
+                                         data-model-url="{{ solution.models_url or url_for('static', filename='models/gun.glb') }}"
+                                         data-render-image-url="{{ solution.render_image_url }}"
+                                         onclick="openModelViewer('{{ solution.id }}')">
+                                        <!-- 3D瑙嗗浘灏嗗湪杩欓噷娓叉煋 -->
+                                    </div>
+                                    <div class="model-controls">
+                                        <button class="px-2 py-1 bg-blue-600/80 hover:bg-blue-700 text-white rounded-lg transition duration-300 backdrop-blur-sm text-xs rotate-view-btn" data-viewer-id="3d-viewer-{{ solution.id }}">
+                                            <i class="fas fa-sync-alt mr-1"></i>鏃嬭浆瑙嗗浘
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                    <i class="fas fa-drafting-compass mr-2 text-blue-600"></i>鏁堟灉?
+                                </h6>
+                                <div class="relative rounded-lg overflow-hidden shadow-md hover:shadow-lg transition duration-300 group">
+                                    <img src="{{ solution.blueprint_url }}" class="w-full h-auto rounded-lg transform transition duration-500 group-hover:scale-105 cursor-pointer image-zoomable" alt="鍥剧焊" data-img-src="{{ solution.blueprint_url }}" onclick="openImageViewer(this)">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 group-hover:opacity-100 transition duration-300 flex items-center justify-center">
+                                        <span class="px-4 py-2 bg-blue-600/80 hover:bg-blue-700 text-white rounded-lg transition duration-300 backdrop-blur-sm text-sm" onclick="openImageViewer(this.parentNode.previousElementSibling)">
+                                            <i class="fas fa-search-plus mr-1"></i>鐐瑰嚮鏀惧ぇ
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <h6 class="text-sm font-medium text-gray-600 mb-2 flex items-center">
+                                    <i class="fas fa-tag mr-2 text-blue-600"></i>浠锋牸
+                                </h6>
+                                <div class="p-4 rounded-lg bg-gray-50 border border-gray-200">
+                                    <h4 class="text-2xl font-bold text-red-600">楼{{ solution.price }}</h4>
+                                    <p class="text-gray-500 text-sm mt-2"><i class="fas fa-info-circle mr-1"></i>鍖呭惈鏉愭枡鍜屾柦宸ヨ垂?/p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 鏌ョ湅璇︽儏鎸夐挳 -->
+                        <div class="mt-4 text-center">
+                            <a href="/solution-detail/{{ solution.id }}" class="inline-block px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-all duration-200 hover:shadow-md">
+                                <i class="fas fa-info-circle mr-1"></i>鏌ョ湅鏂规璇︽儏
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+            {% if not error_message %}
+            <div class="flex justify-center">
+                <div class="py-16 text-center">
+                    <div class="empty-state flex flex-col items-center">
+                        <div class="w-32 h-32 rounded-full bg-gray-100 flex items-center justify-center mb-6">
+                            <img src="{{ url_for('static', filename='images/empty-state.png') }}" alt="鏆傛棤鏂规" class="max-w-24 opacity-50">
+                        </div>
+                        <h3 class="text-xl font-semibold mb-2 text-gray-700">鏆傛棤鍙敤鏂规</h3>
+                        <p class="text-gray-500 max-w-md">鎴戜滑姝ｅ湪涓烘偍瀹氬埗涓撳睘鏂规锛岃绋嶅悗鍐嶆煡?/p>
+                        <div class="mt-6">
+                            <div class="w-16 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+        
+        </div> <!-- End of default-view-container -->
+
+    </div> <!-- End of container -->
+
+    <!-- Moved Global Summary and Actions to bottom of body -->
+    {% if roomType == None or roomType == 'default' %}
+    <!-- Selected Solution Summary (Global) -->
+    <div id="selected-solution-summary" class="container max-w-screen-xl mx-auto px-4 py-4 mt-10 mb-4 bg-white rounded-lg shadow-md border border-gray-200 hidden">
+        <h3 class="text-xl font-semibold mb-4 text-gray-800 border-b pb-2">宸叉柟妗堟?(澶氭埧?</h3>
+        <div id="summary-content-global" class="space-y-3">
+             <!-- Content will be dynamically populated by JS -->
+             <p id="summary-empty-global" class="text-gray-500">璇疯嚦灏戞嫨涓釜鎴块棿鐨勬柟妗?/p> 
+             <ul id="summary-items-global" class="list-none p-0 m-0 space-y-2"></ul>
+        </div>
+        <div class="mt-4 pt-4 border-t border-gray-200 text-right">
+             <p class="text-xl font-bold">鎬昏: 楼<span id="summary-total-global">0.00</span></p>
+        </div>
+    </div>
+
+    <!-- Global Action Buttons -->
+    <div id="global-action-buttons" class="container max-w-screen-xl mx-auto px-4 pt-4 pb-8 text-center">
+        <button id="createOrderBtnGlobal" class="btn-primary px-8 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-md hover:shadow-blue-300 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 transform hover:-translate-y-1 disabled:hover:translate-y-0 mr-4" disabled onclick="createGlobalOrder()">
+            <i class="fas fa-clipboard-check mr-2"></i>鐢熸垚璁㈠崟
+        </button>
+        <a href="/" class="btn-secondary px-8 py-3 bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 rounded-lg shadow-md transition-all duration-300 transform hover:-translate-y-1">
+            <i class="fas fa-home mr-2"></i>杩斿洖棣栭〉
+        </a>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/jquery-3.5.1.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    
+    <!-- 娣诲姞3D妯″瀷鏌ョ湅鍣ㄨ剼?-->
+    <script>
+        // 瀛樺偍鎵?D鏌ョ湅鍣ㄥ疄渚嬬殑瀵硅薄
+        const modelViewers = {};
+        
+        // 鍒濆鍖栨墍?D瑙嗗浘
+        function initialize3DViewers() {
+            // 鏌ユ壘鎵?D瑙嗗浘瀹瑰櫒
+            const containers = document.querySelectorAll('[id^="3d-viewer-"]');
+            console.log(`鎵惧埌${containers.length}?D瑙嗗浘瀹瑰櫒`);
+            
+            containers.forEach(container => {
+                const viewerId = container.id;
+                const solutionId = viewerId.split('-').pop();
+                const modelUrl = container.getAttribute('data-model-url');
+                const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                
+                console.log(`鍒濆?D瑙嗗浘: ${viewerId}, 妯″瀷URL: ${modelUrl}, 鍥炲浘鐗嘦RL: ${fallbackImageUrl}`);
+                
+                // 濡傛灉?D妯″瀷URL锛屽垵濮嬪寲3D瑙嗗浘
+                if (modelUrl) {
+                    try {
+                        // 鍒涘缓Three.js鏌ョ湅?
+                        console.log(`灏濊瘯鍔犺浇3D妯″瀷: ${modelUrl}`);
+                        initThreeJsViewer(container, modelUrl, solutionId);
+                    } catch (error) {
+                        console.error(`鍒濆?D瑙嗗浘澶辫触: ${error.message}`);
+                        // 濡傛灉鍒濆鍖栧け璐ワ紝鍥炲埌闈欐€佸浘?
+                        fallbackToImage(container, fallbackImageUrl);
+                    }
+                } else {
+                    console.log(`娌℃湁3D妯″瀷URL锛屽洖閫㈠埌闈欐€佸浘? ${fallbackImageUrl}`);
+                    // 濡傛灉娌℃湁3D妯″瀷锛屽洖閫㈠埌闈欐€佸浘?
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            });
+            
+            // 涓烘墍鏈夋棆杞寜閽坊鍔犱簨浠剁洃?
+            const rotateButtons = document.querySelectorAll('.rotate-view-btn');
+            console.log(`Found ${rotateButtons.length} rotate buttons`);
+            
+            rotateButtons.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const viewerId = this.getAttribute('data-viewer-id');
+                    console.log(`鐐瑰嚮鏃嬭浆鎸夐挳: ${viewerId}`);
+                    const viewer = modelViewers[viewerId];
+                    if (viewer && viewer.rotateModel) {
+                        // 鏃嬭浆妯″瀷
+                        viewer.rotateModel();
+                    } else {
+                        console.error(`鎵句笉鍒版煡鐪嬪櫒瀹炰緥: ${viewerId}`);
+                    }
+                });
+            });
+        }
+
+        // Three.js鍒濆鍖栧嚱?
+        function initThreeJsViewer(container, modelUrl, solutionId) {
+            console.log(`寮㈠鍒濆鍖朤hree.js鏌ョ湅? ${container.id}, 妯″瀷: ${modelUrl}`);
+            
+            // 鍒涘缓鍦烘櫙
+            const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0xf0f0f0);
+            
+            // 鍒涘缓鐩告満
+            const camera = new THREE.PerspectiveCamera(
+                75, container.clientWidth / container.clientHeight, 0.1, 1000
+            );
+            camera.position.z = 5;
+            
+            // 鍒涘缓娓叉煋?
+            const renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+            console.log(`娓叉煋鍣ㄥ垱寤烘垚鍔燂紝灏哄: ${container.clientWidth}x${container.clientHeight}`);
+            
+            // 娣诲姞杞ㄩ亾鎺у埗
+            const controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.25;
+            
+            // 娣诲姞鐏厜
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            
+            // 娣诲姞鍔犺浇鎸囩ず?
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.className = 'absolute inset-0 flex items-center justify-center bg-gray-100 bg-opacity-80 z-10';
+            loadingIndicator.innerHTML = `
+                <div class="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+            `;
+            container.appendChild(loadingIndicator);
+            console.log('鍔犺浇鎸囩ず鍣ㄥ凡娣诲姞');
+            
+            // 鍔犺浇3D妯″瀷
+            const loader = new THREE.GLTFLoader();
+            let modelObject = null;
+            
+            console.log(`寮㈠鍔犺浇妯? ${modelUrl}`);
+            loader.load(
+                modelUrl,
+                function(gltf) {
+                    console.log('妯″瀷鍔犺浇鎴愬姛:', gltf);
+                    // 绉婚櫎鍔犺浇鎸囩ず?
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+                    
+                    modelObject = gltf.scene;
+                    scene.add(modelObject);
+                    
+                    // 鑷姩璋冩暣鐩告満浣嶇疆浠ュ簲妯″瀷
+                    const box = new THREE.Box3().setFromObject(modelObject);
+                    const center = box.getCenter(new THREE.Vector3());
+                    const size = box.getSize(new THREE.Vector3());
+                    
+                    const maxDim = Math.max(size.x, size.y, size.z);
+                    const fov = camera.fov * (Math.PI / 180);
+                    let cameraZ = Math.abs(maxDim / 2 / Math.tan(fov / 2));
+                    
+                    camera.position.z = cameraZ * 1.5;
+                    console.log(`鐩告満浣嶇疆宸茶皟? z=${camera.position.z}`);
+                    
+                    // 灏嗘ā鍨嬪眳?
+                    modelObject.position.x = -center.x;
+                    modelObject.position.y = -center.y;
+                    modelObject.position.z = -center.z;
+                    
+                    // 娣诲姞鐜?
+                    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+                    hemiLight.position.set(0, 200, 0);
+                    scene.add(hemiLight);
+                    
+                    // 娣诲姞鑱氬厜鐏互澧炲己缁嗚妭
+                    const spotLight = new THREE.SpotLight(0xffffff, 0.8);
+                    spotLight.position.set(100, 200, 100);
+                    spotLight.castShadow = true;
+                    scene.add(spotLight);
+                    
+                    console.log('Model added to scene and positioned');
+                },
+                function(xhr) {
+                    // 鍔犺浇杩涘害
+                    const percent = (xhr.loaded / xhr.total) * 100;
+                    console.log(`妯″瀷鍔犺浇杩涘害: ${percent.toFixed(2)}%`);
+                },
+                function(error) {
+                    console.error('鍔犺浇3D妯″瀷澶辫触:', error);
+                    // 鍔犺浇澶辫触鏃跺洖閫㈠埌闈欐€佸浘?
+                    if (container.contains(loadingIndicator)) {
+                        container.removeChild(loadingIndicator);
+                    }
+                    const fallbackImageUrl = container.getAttribute('data-render-image-url');
+                    fallbackToImage(container, fallbackImageUrl);
+                }
+            );
+            
+            // 娓叉煋寰幆
+            function animate() {
+                requestAnimationFrame(animate);
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            animate();
+            console.log('Render loop started');
+            
+            // 绐楀彛澶у皬鍙樺寲鏃惰皟鏁存覆鏌撳櫒澶у皬
+            function handleResize(newWidth, newHeight) {
+                const width = newWidth || (container.clientWidth > 0 ? container.clientWidth : 200);
+                const height = newHeight || (container.clientHeight > 0 ? container.clientHeight : 200);
+
+                if (width > 0 && height > 0) {
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(width, height);
+                    console.log(`绐楀彛澶у皬宸茶皟? ${width}x${height}`);
+                }
+            }
+            
+            window.addEventListener('resize', () => handleResize());
+            
+            // 娣诲姞鏃嬭浆妯″瀷鐨勫姛?
+            function rotateModel() {
+                if (modelObject) {
+                    console.log('Starting model rotation');
+                    // 淇濆瓨褰撳墠鏃嬭浆鐘?
+                    const currentRotation = {
+                        x: modelObject.rotation.x,
+                        y: modelObject.rotation.y
+                    };
+                    
+                    // 鍔ㄧ敾鏃嬭浆妯″瀷
+                    const duration = 2000; // 鏃嬭浆鎸佺画鏃堕棿锛堟绉掞級
+                    const startTime = Date.now();
+                    
+                    function rotateStep() {
+                        const elapsed = Date.now() - startTime;
+                        const progress = Math.min(elapsed / duration, 1);
+                        
+                        // 鏃嬭浆涓?
+                        modelObject.rotation.y = currentRotation.y + Math.PI * 2 * progress;
+                        
+                        if (progress < 1) {
+                            requestAnimationFrame(rotateStep);
+                        } else {
+                            console.log('妯″瀷鏃嬭浆瀹屾垚');
+                        }
+                    }
+                    
+                    rotateStep();
+                } else {
+                    console.warn('No model available for rotation');
+                }
+            }
+            
+            // 瀛樺偍鏌ョ湅鍣ㄥ疄渚嬶紝浠ヤ究鍚庣画鎿嶄綔
+            modelViewers[container.id] = {
+                scene,
+                camera,
+                renderer,
+                controls,
+                rotateModel,
+                handleResize // 鏆撮湶resize鍑芥暟
+            };
+            
+            console.log(`Three.js鏌ョ湅鍣ㄥ垵濮嬪寲瀹屾垚: ${container.id}`);
+            return modelViewers[container.id];
+        }
+        
+        // 鍥炲埌闈欐€佸浘?
+        function fallbackToImage(container, imageUrl) {
+            console.log(`鍥炲埌闈欐€佸浘? ${imageUrl}`);
+            
+            // 娓呯┖瀹瑰櫒
+            while (container.firstChild) {
+                container.removeChild(container.firstChild);
+            }
+            
+            // 鍒涘缓鍥剧墖鍏冪礌
+            const img = document.createElement('img');
+            img.src = imageUrl;
+            img.className = 'w-full h-auto rounded-lg transform transition duration-500 group-hover:scale-105 cursor-pointer image-zoomable';
+            img.alt = '效果图';
+            img.setAttribute('data-img-src', imageUrl);
+            img.onclick = function() { openImageViewer(this); };
+            
+            // 娣诲姞鍒板?
+            container.appendChild(img);
+            
+            // 闅愯棌鎺у埗鎸夐挳
+            const controlsElement = container.parentNode.querySelector('.model-controls');
+            if (controlsElement) {
+                controlsElement.style.display = 'none';
+            }
+        }
+        
+        // 鍦―OM鍔犺浇瀹屾垚鍚庡垵濮嬪寲3D瑙嗗浘
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM鍔犺浇瀹屾垚锛屽噯澶囧垵濮嬪寲3D瑙嗗浘...');
+            // 濡傛灉鍦ㄤ富绐楀彛?
+            if (window.self === window.top) {
+                console.log('鍦ㄤ富绐楀彛涓垵濮嬪寲3D瑙嗗浘');
+                initialize3DViewers();
+            }
+            // 濡傛灉鍦╥frame涓紝闇㈣绛塱frame鍔犺浇瀹屾垚鍚庡垵濮嬪寲
+            else {
+                console.log('鍦╥frame涓垵濮嬪寲3D瑙嗗浘');
+                // iframe鍐呴儴鐨勫垵濮嬪寲閫昏緫
+                window.onload = function() {
+                    console.log('iframe鍔犺浇瀹屾垚锛屽垵濮嬪寲3D瑙嗗浘');
+                    initialize3DViewers();
+                };
+            }
+        });
+    </script>
+    
+    <!-- 娣诲姞鍥剧墖鏌ョ湅妯℃ -->
+    <div id="imageViewerModal" class="fixed inset-0 flex items-center justify-center hidden force-on-top">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="modal-backdrop"></div>
+        <div class="relative z-10 w-screen h-screen flex flex-col items-center p-4">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div class="flex items-center justify-center h-full w-full relative">
+                <!-- 鍔犺浇鎸囩ず?-->
+                <div id="imageLoadingIndicator" class="absolute inset-0 flex items-center justify-center bg-transparent z-10 hidden">
+                    <div class="w-16 h-16 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                </div>
+                <img src="" alt="澶у浘棰勮" id="modal-image" style="max-height: 100vh; max-width: 100vw; width: auto; height: auto;" class="object-contain rounded-lg shadow-2xl transition-all duration-300 transform scale-100">
+            </div>
+        </div>
+    </div>
+
+    <!-- 娣诲姞3D妯″瀷鏌ョ湅妯℃ -->
+    <div id="modelViewerModal" class="fixed inset-0 flex items-center justify-center hidden force-on-top">
+        <div class="absolute inset-0 bg-black bg-opacity-50 backdrop-blur-md transition-all duration-300" id="model-modal-backdrop"></div>
+        <div class="relative z-10 w-screen h-screen flex flex-col items-center p-4">
+            <div class="flex justify-end w-full mb-2">
+                <button class="text-white p-2 rounded-full hover:bg-gray-800/50 transition-all duration-300" id="closeModelModal">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="modal-model-container" class="w-full h-full bg-gray-200 rounded-lg shadow-2xl">
+                <!-- 3D娓叉煋鍣ㄥ皢琚Щ鍔ㄥ埌杩欓噷 -->
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // --- Helper functions to hide/show global buttons ---
+        function hideGlobalButtons() {
+            // These buttons only exist in the main window context
+            if (window.top !== window.self) return;
+
+            const backButton = document.querySelector('button.fixed.top-6.left-6');
+            const shoppingCartLink = document.querySelector('a.shopping-cart-button[href="/product_selection"]');
+            const submitOrderBtn = document.getElementById('submitOrderBtn');
+
+            if (backButton) backButton.style.display = 'none';
+            if (shoppingCartLink) shoppingCartLink.style.display = 'none';
+            if (submitOrderBtn) submitOrderBtn.style.display = 'none';
+        }
+
+        function showGlobalButtons() {
+            // These buttons only exist in the main window context
+            if (window.top !== window.self) return;
+
+            const backButton = document.querySelector('button.fixed.top-6.left-6');
+            const shoppingCartLink = document.querySelector('a.shopping-cart-button[href="/product_selection"]');
+            const submitOrderBtn = document.getElementById('submitOrderBtn');
+
+            if (backButton) backButton.style.display = 'flex'; // Restore with flex
+            if (shoppingCartLink) shoppingCartLink.style.display = ''; // Restore to default
+            if (submitOrderBtn) submitOrderBtn.style.display = '';   // Restore to default
+        }
+
+        // 鍏ㄥ眬鍥剧墖鏌ョ湅鍣ㄥ嚱?- 鍙互鐩存帴閫氳繃onclick璋冪敤
+        function openImageViewer(imgElement) {
+            console.log('openImageViewer called');
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const loadingIndicator = document.getElementById('imageLoadingIndicator');
+            
+            hideGlobalButtons(); // Call helper to hide buttons
+            
+            if(!modal || !modalImage) {
+                console.error('Modal elements not found');
+                showGlobalButtons(); // Show buttons again if modal not found
+                return;
+            }
+            
+            const imgSrc = imgElement.getAttribute('data-img-src');
+            console.log('鎵撳紑鍥剧墖:', imgSrc);
+            
+            // 鍏堟樉绀烘ā鎬佹锛屼絾璁剧疆閫忔槑搴︿负0
+            modal.classList.remove('hidden');
+            modal.style.opacity = '0';
+            modalBackdrop.style.opacity = '0';
+            modalImage.style.transform = 'scale(0.9)';
+            modalImage.style.opacity = '0';
+            
+            // 寮哄埗璁剧疆鍥剧墖澶у皬鏍峰紡
+            modalImage.style.maxWidth = '100vw';
+            modalImage.style.maxHeight = '100vh';
+            console.log('璁剧疆鍥剧墖鏈㈠ぇ灏? ?100vw, ?100vh');
+            
+            // 鏄剧ず鍔犺浇鎸囩ず?
+            if (loadingIndicator) {
+                loadingIndicator.classList.remove('hidden');
+            }
+            
+            // 鍦ㄥ浘鐗囧姞杞藉墠鏄剧ずloading鐘?
+            modalImage.src = ''; // 娓呯┖鍥剧墖?
+            
+            // 鍒涘缓鏂板浘鐗囧璞★紝鐢ㄤ簬棰勫姞?
+            const tempImg = new Image();
+            tempImg.onload = function() {
+                // 闅愯棌鍔犺浇鎸囩ず?
+                if (loadingIndicator) {
+                    loadingIndicator.classList.add('hidden');
+                }
+                
+                // 鍥剧墖鍔犺浇瀹屾垚鍚庯紝璁剧疆鍒版ā鎬佹涓苟璋冩暣澶у皬
+                modalImage.src = imgSrc;
+                
+                // 鏍规嵁鍥剧墖鍘熷灏哄鍜屽睆骞曞ぇ灏忚绠楀悎閫傜殑鏄剧ず灏哄
+                const windowWidth = window.innerWidth; // 鏈㈠ぇ瀹藉害涓虹獥鍙?00%
+                const windowHeight = window.innerHeight; // 鏈㈠ぇ楂樺害涓虹獥鍙?00%
+                console.log('璁＄畻鍥剧墖澶у皬:', '灞忓箷瀹藉害=', window.innerWidth, '璁＄畻瀹藉害=', windowWidth);
+                console.log('璁＄畻鍥剧墖澶у皬:', '灞忓箷楂樺害=', window.innerHeight, '璁＄畻楂樺害=', windowHeight);
+                
+                // 璁＄畻鍥剧墖绾垫í?
+                const imgRatio = tempImg.naturalWidth / tempImg.naturalHeight;
+                console.log('鍥剧墖鍘熷灏哄:', tempImg.naturalWidth, 'x', tempImg.naturalHeight, '姣斾緥:', imgRatio);
+                
+                // 鍒ゆ柇搴旇鎸夊搴﹁繕鏄珮搴︾缉?
+                if (tempImg.naturalWidth > windowWidth || tempImg.naturalHeight > windowHeight) {
+                    if (windowWidth / imgRatio <= windowHeight) {
+                        // 瀹藉害闄愬埗
+                        modalImage.style.width = windowWidth + 'px';
+                        modalImage.style.height = 'auto';
+                        console.log('搴旂敤瀹藉害闄愬埗:', windowWidth, 'px');
+                    } else {
+                        // 楂樺害闄愬埗
+                        modalImage.style.height = windowHeight + 'px';
+                        modalImage.style.width = 'auto';
+                        console.log('搴旂敤楂樺害闄愬埗:', windowHeight, 'px');
+                    }
+                } else {
+                    // 鍥剧墖灏忎簬绐楀彛澶у皬锛屼娇鐢ㄥ師濮嬪ぇ?
+                    modalImage.style.width = tempImg.naturalWidth + 'px';
+                    modalImage.style.height = tempImg.naturalHeight + 'px';
+                    console.log('浣跨敤鍘熷灏哄:', tempImg.naturalWidth, 'x', tempImg.naturalHeight);
+                }
+                
+                // 鍐嶆寮哄埗闄愬埗鏈㈠ぇ灏?
+                modalImage.style.maxWidth = '100vw';
+                modalImage.style.maxHeight = '100vh';
+                
+                // 璁剧疆杩囨浮鍔ㄧ敾
+                setTimeout(() => {
+                    // 寮哄埗鍥炴祦
+                    void modal.offsetWidth;
+                    
+                    // 搴旂敤杩囨浮鏁堟灉
+                    modal.style.opacity = '1';
+                    modalBackdrop.style.opacity = '1';
+                    modalImage.style.transform = 'scale(1)';
+                    modalImage.style.opacity = '1';
+                    
+                    // 杈撳嚭鏈㈢粓搴旂敤鐨勬牱寮?
+                    console.log('鏈㈢粓鍥剧墖鏍?', 
+                        'width=', modalImage.style.width, 
+                        'height=', modalImage.style.height,
+                        'maxWidth=', modalImage.style.maxWidth,
+                        'maxHeight=', modalImage.style.maxHeight
+                    );
+                }, 50);
+            };
+            
+            tempImg.onerror = function() {
+                console.error('鍥剧墖鍔犺浇澶辫触:', imgSrc);
+                
+                // 闅愯棌鍔犺浇鎸囩ず?
+                if (loadingIndicator) {
+                    loadingIndicator.classList.add('hidden');
+                }
+                
+                modalImage.src = imgSrc; // 浠嶇劧灏濊瘯鍦ㄦā鎬佹涓姞?
+                
+                // 璁剧疆杩囨浮鍔ㄧ敾
+                setTimeout(() => {
+                    modal.style.opacity = '1';
+                    modalBackdrop.style.opacity = '1';
+                    modalImage.style.opacity = '1';
+                }, 50);
+            };
+            
+            // 寮㈠鍔犺浇鍥?
+            tempImg.src = imgSrc;
+            
+            document.body.style.overflow = 'hidden'; // 绂佹鑳屾櫙婊氬姩
+            
+            // 濡傛灉褰撳墠椤甸潰鏄湪iframe涓紝閫氱煡鐖堕〉闈㈡墦寮㈠浘鐗囨煡鐪?
+            // The actual hiding of parent's buttons will be handled by parent's message listener
+            if (window.self !== window.top) {
+                try {
+                    console.log('Running inside iframe, forwarding image viewer request');
+                    window.parent.postMessage({
+                        type: 'openImageViewer',
+                        imgSrc: imgSrc
+                    }, '*');
+                } catch (error) {
+                    console.error('鍚戠埗椤甸潰鍙戞秷鎭け?', error);
+                }
+            }
+        }
+        
+        function closeImageViewer() {
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            
+            showGlobalButtons(); // Call helper to show buttons
+            
+            if(modal && modalImage && modalBackdrop) {
+                // 璁剧疆娣″嚭鍔ㄧ敾
+                modal.style.opacity = '0';
+                modalBackdrop.style.opacity = '0';
+                modalImage.style.transform = 'scale(0.9)';
+                modalImage.style.opacity = '0';
+                
+                // 鍔ㄧ敾缁撴潫鍚庨殣钘忓厓?
+                setTimeout(() => {
+                    modal.classList.add('hidden');
+                    document.body.style.overflow = ''; // 鎭㈠鑳屾櫙婊氬姩
+                }, 300); // 涓嶤SS鍔ㄧ敾鏃堕暱鐩稿尮?
+            }
+        }
+        
+        // 浠巌frame鎺ユ敹娑堟伅鐨勫鐞嗗嚱?
+        window.addEventListener('message', function(event) {
+            console.log('鎺ユ敹鍒版秷?', event.data);
+            
+            // 澶勭悊鏉ヨ嚜iframe鐨勫浘鐗囨煡鐪嬭?
+            if (event.data && event.data.type === 'openImageViewer') {
+                const imgSrc = event.data.imgSrc;
+                if (imgSrc) {
+                    const modal = document.getElementById('imageViewerModal');
+                    const modalImage = document.getElementById('modal-image');
+                    const modalBackdrop = document.getElementById('modal-backdrop');
+                    const loadingIndicator = document.getElementById('imageLoadingIndicator');
+                    
+                    if(modal && modalImage) {
+                        console.log('浠巌frame鎺ユ敹鍒板浘鐗囨煡鐪嬭?', imgSrc);
+                        
+                        hideGlobalButtons(); // Hide buttons when modal is opened from iframe message
+
+                        // 鍏堟樉绀烘ā鎬佹锛屼絾璁剧疆閫忔槑搴︿负0
+                        modal.classList.remove('hidden');
+                        modal.style.opacity = '0';
+                        modalBackdrop.style.opacity = '0';
+                        modalImage.style.transform = 'scale(0.9)';
+                        modalImage.style.opacity = '0';
+                        
+                        // 鏄剧ず鍔犺浇鎸囩ず?
+                        if (loadingIndicator) {
+                            loadingIndicator.classList.remove('hidden');
+                        }
+                        
+                        // 鍦ㄥ浘鐗囧姞杞藉墠鏄剧ずloading鐘?
+                        modalImage.src = ''; // 娓呯┖鍥剧墖?
+                        
+                        // 鍒涘缓鏂板浘鐗囧璞★紝鐢ㄤ簬棰勫姞?
+                        const tempImg = new Image();
+                        tempImg.onload = function() {
+                            // 闅愯棌鍔犺浇鎸囩ず?
+                            if (loadingIndicator) {
+                                loadingIndicator.classList.add('hidden');
+                            }
+                            
+                            // 鍥剧墖鍔犺浇瀹屾垚鍚庯紝璁剧疆鍒版ā鎬佹涓苟璋冩暣澶у皬
+                            modalImage.src = imgSrc;
+                            
+                            // 鏍规嵁鍥剧墖鍘熷灏哄鍜屽睆骞曞ぇ灏忚绠楀悎閫傜殑鏄剧ず灏哄
+                            const windowWidth = window.innerWidth; // 鏈㈠ぇ瀹藉害涓虹獥鍙?00%
+                            const windowHeight = window.innerHeight; // 鏈㈠ぇ楂樺害涓虹獥鍙?00%
+                            
+                            // 璁＄畻鍥剧墖绾垫í?
+                            const imgRatio = tempImg.naturalWidth / tempImg.naturalHeight;
+                            
+                            // 鍒ゆ柇搴旇鎸夊搴﹁繕鏄珮搴︾缉?
+                            if (tempImg.naturalWidth > windowWidth || tempImg.naturalHeight > windowHeight) {
+                                if (windowWidth / imgRatio <= windowHeight) {
+                                    // 瀹藉害闄愬埗
+                                    modalImage.style.width = windowWidth + 'px';
+                                    modalImage.style.height = 'auto';
+                                } else {
+                                    // 楂樺害闄愬埗
+                                    modalImage.style.height = windowHeight + 'px';
+                                    modalImage.style.width = 'auto';
+                                }
+                            } else {
+                                // 鍥剧墖灏忎簬绐楀彛澶у皬锛屼娇鐢ㄥ師濮嬪ぇ?
+                                modalImage.style.width = tempImg.naturalWidth + 'px';
+                                modalImage.style.height = tempImg.naturalHeight + 'px';
+                            }
+                            
+                            // 璁剧疆杩囨浮鍔ㄧ敾
+                            setTimeout(() => {
+                                // 寮哄埗鍥炴祦
+                                void modal.offsetWidth;
+                                
+                                // 搴旂敤杩囨浮鏁堟灉
+                                modal.style.opacity = '1';
+                                modalBackdrop.style.opacity = '1';
+                                modalImage.style.transform = 'scale(1)';
+                                modalImage.style.opacity = '1';
+                            }, 50);
+                        };
+                        
+                        tempImg.onerror = function() {
+                            console.error('鍥剧墖鍔犺浇澶辫触:', imgSrc);
+                            
+                            // 闅愯棌鍔犺浇鎸囩ず?
+                            if (loadingIndicator) {
+                                loadingIndicator.classList.add('hidden');
+                            }
+                            
+                            modalImage.src = imgSrc; // 浠嶇劧灏濊瘯鍦ㄦā鎬佹涓姞?
+                            
+                            // 璁剧疆杩囨浮鍔ㄧ敾
+                            setTimeout(() => {
+                                modal.style.opacity = '1';
+                                modalBackdrop.style.opacity = '1';
+                                modalImage.style.opacity = '1';
+                            }, 50);
+                        };
+                        
+                        // 寮㈠鍔犺浇鍥?
+                        tempImg.src = imgSrc;
+                        
+                        document.body.style.overflow = 'hidden'; // 绂佹鑳屾櫙婊氬姩
+                    }
+                }
+            }
+            // 鏂板锛氬鐞嗘潵鑷猧frame?D妯″瀷鏌ョ湅璇锋眰
+            if (event.data && event.data.type === 'openModelViewer') {
+                const modelUrl = event.data.modelUrl;
+                if (modelUrl) {
+                    console.log('浠巌frame鎺ユ敹鍒版ā鍨嬫煡鐪嬭?', modelUrl);
+                    
+                    const modal = document.getElementById('modelViewerModal');
+                    const modalContainer = document.getElementById('modal-model-container');
+
+                    // 娓呯┖骞堕噸缃姸鎬侊紝鍥犱负鎴戜滑鏄柊寤轰竴涓?
+                    modalContainer.innerHTML = '';
+                    currentViewerId = null;
+                    originalParent = null;
+                    
+                    // 鍦ㄦā鎬佹涓洿鎺ュ垵濮嬪寲涓釜鏂?D瑙嗗浘
+                    if (typeof initThreeJsViewer === 'function') {
+                        const viewerInstance = initThreeJsViewer(modalContainer, modelUrl, 'modal-viewer');
+                        // 纭繚鏂拌鍥捐兘鑷簲澶у皬
+                        requestAnimationFrame(() => {
+                            if (viewerInstance && viewerInstance.handleResize) {
+                                viewerInstance.handleResize(modalContainer.clientWidth, modalContainer.clientHeight);
+                            }
+                        });
+                    }
+                    
+                    // 鏄剧ず妯℃
+                    modal.classList.remove('hidden');
+                    document.body.style.overflow = 'hidden';
+                }
+            }
+
+            // Handle selectionChanged message
+            if (event.data && event.data.type === 'selectionChanged') {
+                 if (window.self === window.top) { // Ensure this only runs on the top window
+                    console.log('Received selectionChanged message from iframe:', event.data.selections);
+                    updateGlobalSummary(); 
+                }
+            }
+        });
+        
+        // --- 鍥剧墖鏌ョ湅鍣ㄥ姛鑳界嫭绔嬭剼?---
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('鍒濆鍖栧浘鐗囨煡鐪嬪櫒鍔熻兘...');
+            
+            // 妫㈡煡褰撳墠椤甸潰鏄惁鍦╥frame?
+            const isInIframe = window.self !== window.top;
+            console.log('褰撳墠椤甸潰鏄惁鍦╥frame?', isInIframe);
+            
+            // 妫㈡煡URL鍙傛暟鏄惁鍖呭惈inIframe=true
+            const urlParams = new URLSearchParams(window.location.search);
+            const inIframeParam = urlParams.get('inIframe') === 'true';
+            console.log('URL鍙傛暟inIframe:', inIframeParam);
+            
+            // 濡傛灉鍦╥frame涓繍琛岋紝涓斾笉鏄富妯℃鎵㈠湪鐨勯〉闈紝鍒欎笉闇€瑕佸垵濮嬪寲妯℃
+            if (isInIframe && inIframeParam) {
+                console.log('褰撳墠椤甸潰鍦╥frame涓繍琛岋紝鍙垵濮嬪寲鍥剧墖鐐瑰嚮浜嬩欢');
+                
+                // 涓烘墍鏈夊彲鏀惧ぇ鍥剧墖娣诲姞鐩存帴鍚戠埗绐楀彛鍙戞秷鎭殑鐐瑰嚮浜嬩欢
+                document.querySelectorAll('.image-zoomable').forEach(img => {
+                    img.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        
+                        const imgSrc = this.getAttribute('data-img-src') || this.src;
+                        console.log('iframe涓偣鍑诲浘鐗囷紝鍚戠埗绐楀彛鍙戞秷?', imgSrc);
+                        
+                        window.parent.postMessage({
+                            type: 'openImageViewer',
+                            imgSrc: imgSrc
+                        }, '*');
+                        
+                        return false;
+                    });
+                });
+                
+                return; // 涓嶉渶瑕佺户缁垵濮嬪寲妯℃
+            }
+            
+            const modal = document.getElementById('imageViewerModal');
+            const modalImage = document.getElementById('modal-image');
+            const modalBackdrop = document.getElementById('modal-backdrop');
+            const closeModalButton = document.getElementById('closeModal');
+            const modalDialog = modal.querySelector('.relative.z-10'); // Get the main dialog content box
+            const loadingIndicator = document.getElementById('imageLoadingIndicator');
+            
+            if(!modal || !modalImage || !modalBackdrop || !closeModalButton || !modalDialog || !loadingIndicator) {
+                console.error('鎵句笉鍒板浘鐗囨煡鐪嬪櫒鎵㈤湤鐨凞OM鍏冪礌');
+                return;
+            }
+            
+            console.log('鎵惧埌鍙斁澶у浘鐗囨暟?', document.querySelectorAll('.image-zoomable').length);
+            
+            // 娣诲姞閫氳繃浜嬩欢濮旀墭澶勭悊鍥剧墖鐐瑰嚮
+            document.addEventListener('click', function(e) {
+                if(e.target && e.target.classList.contains('image-zoomable')) {
+                    console.log('Image click captured via delegated handler');
+                    openImageViewer(e.target);
+                }
+            });
+            
+            // 鐐瑰嚮鑳屾櫙鍏抽棴妯℃
+            modalBackdrop.addEventListener('click', function() {
+                console.log('鐐瑰嚮鑳屾櫙鍏抽棴妯℃');
+                closeImageViewer();
+            });
+
+            // 鏂板锛氱偣鍑绘ā鎬佹鍐呭鍖哄煙锛堜絾闈炲浘鐗囨垨鍏抽棴鎸夐挳锛夊叧?
+            if (modalDialog) {
+                modalDialog.addEventListener('click', function(event) {
+                    // 濡傛灉鐐瑰嚮鐨勬槸鍥剧墖鏈韩銆佸叧闂寜閽垨鍙鐨勫姞杞芥寚绀哄櫒锛屽垯涓嶅叧?
+                    if (modalImage.contains(event.target) || 
+                        closeModalButton.contains(event.target) ||
+                        (loadingIndicator && !loadingIndicator.classList.contains('hidden') && loadingIndicator.contains(event.target))) {
+                        return; 
+                    }
+                    // 鍚﹀垯锛岃涓虹偣鍑荤殑鏄唴瀹瑰尯鍩熺殑"绌虹櫧?锛屽叧闂ā鎬佹
+                    console.log('Clicked on modalDialog content area (not image/close/loader). Target:', event.target.id || event.target.tagName);
+                    closeImageViewer();
+                });
+            }
+            
+            // 鐐瑰嚮鍏抽棴鎸夐挳鍏抽棴妯℃
+            closeModalButton.addEventListener('click', function() {
+                console.log('鐐瑰嚮鍏抽棴鎸夐挳');
+                closeImageViewer();
+            });
+            
+            // 鎸塃SC鍏抽棴妯℃
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                    console.log('鎸塃SC閿叧闂ā鎬佹');
+                    closeImageViewer();
+                }
+            });
+            
+            console.log('鍥剧墖鏌ョ湅鍣ㄥ垵濮嬪寲瀹屾垚');
+        });
+        
+        // --- Get template variables (needed in all contexts) ---
+        var container = document.querySelector('.container'); // Use first container found
+        var layoutId = parseInt(container.getAttribute('data-layout-id')); 
+        var isLoggedIn = container.getAttribute('data-user-logged-in') === 'true';
+        const SELECTION_STORAGE_KEY = 'layoutSelections';
+        // Determine room type (might be null/default or specific like 'bedroom')
+        const urlParamsForRoomType = new URLSearchParams(window.location.search);
+        const currentRoomType = urlParamsForRoomType.get('roomType') || 'bathroom'; // 榛樿涓哄崼鐢熼棿锛屼互渚挎祴?D妯″瀷
+        container.setAttribute('data-room-type', currentRoomType);
+        console.log('褰撳墠鎴块棿绫诲瀷:', currentRoomType); // 娣诲姞璋冭瘯淇℃伅
+
+        // --- Code only for the main window (not iframes) ---
+        let summaryContainer, summaryEmpty, summaryItemsList, summaryTotalSpan, createOrderBtnGlobal; // Declare vars
+        if (window.self === window.top) { 
+            console.log("Running script in Main Window context.");
+            // Get references to GLOBAL summary elements (only needed in main window)
+            summaryContainer = document.getElementById('selected-solution-summary');
+            summaryEmpty = document.getElementById('summary-empty-global');
+            summaryItemsList = document.getElementById('summary-items-global'); 
+            summaryTotalSpan = document.getElementById('summary-total-global');
+            createOrderBtnGlobal = document.getElementById('createOrderBtnGlobal'); 
+
+            // --- Function only defined/used in main window ---
+            let updateGlobalSummary = async function() { console.warn("updateGlobalSummary called outside main window context"); }; // Default stub
+            if (window.self === window.top) {
+                updateGlobalSummary = async function() {
+                    console.log("Updating global summary...");
+                     if (!summaryContainer || !summaryEmpty || !summaryItemsList || !summaryTotalSpan) {
+                         console.error("Global summary elements not found. Cannot update.");
+                         return;
+                     }
+
+                    const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                    const selectionEntries = Object.entries(selections);
+                    
+                    summaryItemsList.innerHTML = ''; // Clear previous items
+                    let totalPrice = 0;
+                    let itemsFound = false;
+
+                    if (selectionEntries.length > 0) {
+                        summaryContainer.classList.remove('hidden');
+                        summaryEmpty.classList.add('hidden');
+                        if(createOrderBtnGlobal) createOrderBtnGlobal.disabled = false;
+                        itemsFound = true;
+
+                        // --- TODO: Replace this with actual API call to get details --- 
+                        for (const [roomType, solutionId] of selectionEntries) {
+                             const fakePrice = Math.floor(Math.random() * 10000) + 5000; 
+                             totalPrice += fakePrice;
+                             const li = document.createElement('li');
+                             li.className = 'text-sm flex justify-between items-center';
+                             li.innerHTML = `
+                                 <span>${getRoomDisplayName(roomType)}: 鏂规 #${solutionId}</span> 
+                                 <span class="font-medium text-gray-700">楼${fakePrice.toFixed(2)}</span>
+                             `;
+                             summaryItemsList.appendChild(li);
+                        }
+                    } else {
+                        summaryContainer.classList.add('hidden'); 
+                        summaryEmpty.classList.remove('hidden');
+                        if(createOrderBtnGlobal) createOrderBtnGlobal.disabled = true;
+                        itemsFound = false;
+                    }
+                    summaryTotalSpan.textContent = totalPrice.toFixed(2);
+                    
+                    // Update cart count
+                    updateCartCount();
+                }; // End actual function definition
+            }
+            
+            // --- Helper function (can be global) ---
+            function getRoomDisplayName(roomType) {
+                switch(roomType) {
+                    case 'bathroom': return '卫生间';
+                    case 'kitchen': return '鍘ㄦ埧';
+                    case 'bedroom': return '鍗у';
+                    case 'single': return '褰撳墠椤甸潰'; // Placeholder for single selection
+                    default: return roomType;
+                }
+            }
+            
+            // Function to update cart count
+            function updateCartCount() {
+                const PRODUCT_CART_COUNT_KEY = 'productCartCount'; // Define key for localStorage
+                const productCount = parseInt(localStorage.getItem(PRODUCT_CART_COUNT_KEY) || '0');
+                const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                const selectedSolutionCount = Object.keys(selections).length;
+                const totalCount = productCount + selectedSolutionCount;
+                console.log(`Read product count from localStorage: ${productCount}`); // For debugging
+
+                const cartCountElement = document.querySelector('.cart-count');
+                if (cartCountElement) {
+                    cartCountElement.textContent = totalCount;
+                    if (totalCount > 0) {
+                        cartCountElement.style.display = 'flex';
+                    } else {
+                        cartCountElement.style.display = 'none';
+                    }
+                }
+            }
+
+            // --- Listener for messages from iframes (only in main window) ---
+            if (window.self === window.top) {
+                window.addEventListener('message', function(event) {
+                    if (event.data && event.data.type === 'selectionChanged') {
+                        console.log('Received selectionChanged message from iframe:', event.data.selections);
+                        updateGlobalSummary(); // Call the function (which is now defined correctly for main window)
+                    }
+                });
+            }
+
+            // Initial summary update on main window load
+            document.addEventListener('DOMContentLoaded', function() {
+                 console.log("Main window DOMContentLoaded - updating global summary and cart count");
+                 updateGlobalSummary(); // Update summary based on localStorage
+                 updateCartCount(); // Update cart count based on localStorage
+             });
+            
+             // Global order creation function (only needed in main window)
+             function createGlobalOrder() {
+                const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                const solutionIds = Object.values(selections).map(id => parseInt(id, 10)).filter(id => Number.isInteger(id) && id > 0);
+
+                if (solutionIds.length === 0) {
+                    showNotification('请至少选择一个房间的方案', 'warning');
+                    return;
+                }
+                
+                if (!isLoggedIn) {
+                    sessionStorage.setItem('redirectAfterLogin', window.location.href);
+                    showNotification('璇峰厛鐧诲綍鍚庡啀鍒涘缓璁㈠崟', 'info');
+                    setTimeout(() => {
+                        window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname + window.location.search); 
+                    }, 1500);
+                    return;
+                }
+                
+                fetch('/api/create-order', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        solution_ids: solutionIds, 
+                        selections: selections 
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showNotification('璁㈠崟鍒涘缓鎴愬姛锛佸嵆灏嗚烦杞埌璁㈠崟椤甸潰...', 'success');
+                        localStorage.removeItem(SELECTION_STORAGE_KEY); // Clear selections after successful order
+                        updateGlobalSummary(); // Update summary visually
+                        setTimeout(() => {
+                            window.location.href = '/my-orders';
+                        }, 1500);
+                    } else {
+                        showNotification('订单创建失败: ' + (data.error || '未知错误'), 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showNotification('鍙戠敓閿欒锛岃绋嶅悗鍐嶈瘯', 'error');
+                });
+            }
+            
+             // Notification function (can be global, but defined here for simplicity)
+             function showNotification(message, type) {
+                const notification = document.createElement('div');
+                notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 flex items-center transform transition-all duration-500 translate-x-full`;
+                
+                let icon = '';
+                if (type === 'success') {
+                    notification.classList.add('bg-green-500', 'text-white');
+                    icon = '<i class="fas fa-check-circle mr-2"></i>';
+                } else if (type === 'error') {
+                    notification.classList.add('bg-red-500', 'text-white');
+                    icon = '<i class="fas fa-exclamation-circle mr-2"></i>';
+                } else if (type === 'warning') {
+                    notification.classList.add('bg-yellow-500', 'text-white');
+                    icon = '<i class="fas fa-exclamation-triangle mr-2"></i>';
+                } else {
+                    notification.classList.add('bg-blue-500', 'text-white');
+                    icon = '<i class="fas fa-info-circle mr-2"></i>';
+                }
+                
+                notification.innerHTML = `
+                    ${icon}
+                    <span>${message}</span>
+                `;
+                
+                document.body.appendChild(notification);
+                
+                notification.addEventListener('click', () => {
+                    notification.classList.remove('translate-x-0');
+                    notification.classList.add('translate-x-full');
+                    setTimeout(() => notification.remove(), 500);
+                });
+
+                setTimeout(() => {
+                    notification.classList.remove('translate-x-full');
+                    notification.classList.add('translate-x-0');
+                }, 100);
+                
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        notification.classList.remove('translate-x-0');
+                        notification.classList.add('translate-x-full');
+                        setTimeout(() => notification.remove(), 500);
+                    }
+                }, 3500); 
+            }
+
+            // --- Combined View Logic Start (only needed in main window) ---
+            function setupCombinedView(combinedResults) {
+                console.log("Setting up combined view with data:", combinedResults);
+                const tabButtonsContainer = document.getElementById('tab-buttons');
+                const tabContentsContainer = document.getElementById('tab-contents');
+                const defaultViewContainer = document.getElementById('default-view-container');
+                const combinedTabContainer = document.getElementById('tab-buttons-container');
+                const combinedContentContainer = document.getElementById('tab-contents-container');
+
+                if(!tabButtonsContainer || !tabContentsContainer || !defaultViewContainer || !combinedTabContainer || !combinedContentContainer) {
+                    console.error("Combined view containers not found.");
+                    return;
+                }
+
+                defaultViewContainer.classList.add('hidden');
+                combinedTabContainer.classList.remove('hidden');
+                combinedContentContainer.classList.remove('hidden');
+                
+                tabButtonsContainer.innerHTML = ''; 
+                tabContentsContainer.innerHTML = ''; 
+
+                // Define the fixed mapping of layout IDs to room types
+                const roomMapping = {
+                    'bathroom': 1,  // Layout ID 1 for bathroom
+                    'kitchen': 2,   // Layout ID 2 for kitchen
+                    'bedroom': 3    // Layout ID 3 for bedroom
+                };
+
+                // Get available room types from combinedResults instead of using a fixed array
+                const availableRoomTypes = Object.keys(combinedResults);
+                console.log("Available room types:", availableRoomTypes);
+                
+                if (availableRoomTypes.length === 0) {
+                    console.error("No room types found in combinedResults");
+                    return;
+                }
+
+                availableRoomTypes.forEach((roomType, index) => {
+                    const currentLayoutId = roomMapping[roomType];
+                    if (!currentLayoutId) {
+                        console.warn(`No layout ID mapping found for room type: ${roomType}`);
+                        return; // Skip this room type if no mapping exists
+                    }
+                    
+                    let roomName = '';
+                    switch(roomType) {
+                        case 'bathroom': roomName = '卫生间'; break;
+                        case 'kitchen': roomName = '鍘ㄦ埧'; break;
+                        case 'bedroom': roomName = '鍗у'; break;
+                        default: roomName = roomType;
+                    }
+
+                    const button = document.createElement('button');
+                    button.textContent = roomName;
+                    button.classList.add('tab-button');
+                    button.dataset.target = `content-${roomType}`;
+                    tabButtonsContainer.appendChild(button);
+
+                    const contentDiv = document.createElement('div');
+                    contentDiv.id = `content-${roomType}`;
+                    contentDiv.classList.add('tab-content');
+                    
+                    // 娣诲姞鍙傛暟鏍囪杩欐槸涓釜鍦╥frame涓殑瑙嗗浘锛岃繖鏍峰彲浠ュ湪鍙︿竴绔瘑?
+                    const iframe = document.createElement('iframe');
+                    iframe.src = `/layout-solutions-view/${currentLayoutId}?roomType=${roomType}&inIframe=true`; 
+                    // 涓篿frame娣诲姞onload浜嬩欢锛屾敞鍏ュ浘鐗囨煡鐪嬭剼?
+                    iframe.onload = function() {
+                        try {
+                            console.log(`Iframe ${roomType} 宸插姞杞斤紝娉ㄥ叆鑴氭湰...`);
+                            const iframeDoc = iframe.contentWindow.document;
+                            
+                            // 鍦╥frame鍔犺浇瀹屾垚鍚庯紝鐩存帴淇敼鎵㈡湁鍥剧墖鐨刼nclick灞?
+                            const zoomableImages = iframeDoc.querySelectorAll('.image-zoomable');
+                            console.log(`鍦╥frame ${roomType}涓壘?{zoomableImages.length}寮犲彲鏀惧ぇ鍥剧墖`);
+                            
+                            zoomableImages.forEach(img => {
+                                const imgSrc = img.getAttribute('data-img-src');
+                                img.onclick = function(e) {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    window.parent.postMessage({
+                                        type: 'openImageViewer',
+                                        imgSrc: imgSrc
+                                    }, '*');
+                                    return false;
+                                };
+                                
+                                // 涔熶慨鏀瑰浘鐗囨梺杈圭殑"鐐瑰嚮鏀惧ぇ"鎸夐挳
+                                const container = img.closest('.group');
+                                if (container) {
+                                    const zoomButton = container.querySelector('.bg-blue-600\\/80');
+                                    if (zoomButton) {
+                                        zoomButton.onclick = function(e) {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            window.parent.postMessage({
+                                                type: 'openImageViewer',
+                                                imgSrc: imgSrc
+                                            }, '*');
+                                            return false;
+                                        };
+                                    }
+                                }
+                            });
+                            
+                            // 鍚慽frame娉ㄥ叆涓釜鍑芥暟锛岀敤浜庡悜鐖剁獥鍙ｅ彂娑?
+                            const script = iframeDoc.createElement('script');
+                            script.textContent = `
+                                // 鍦╥frame鍐呴儴浣跨敤鐨勫嚱鏁帮紝鍚戠埗绐楀彛鍙戝浘鐗囧湴鍧?
+                                function openImageViewerInParent(imgElement) {
+                                    console.log('iframe涓皟鐢ㄥ浘鐗囨煡鐪嬪櫒');
+                                    const imgSrc = imgElement.getAttribute('data-img-src');
+                                    window.parent.postMessage({
+                                        type: 'openImageViewer',
+                                        imgSrc: imgSrc
+                                    }, '*');
+                                    return false; // 闃叉榛樿鐐瑰嚮琛屼负
+                                }
+                                
+                                // 涓篿frame鍐呯殑鎵㈡湁鍙斁澶у浘鐗囨坊鍔犵偣鍑讳簨浠?
+                                document.addEventListener('DOMContentLoaded', function() {
+                                    console.log('iframe鍐呴儴鍒濆鍖栧浘鐗囨煡鐪嬪櫒...');
+                                    const zoomableImages = document.querySelectorAll('.image-zoomable');
+                                    console.log('iframe鍐呮壘鍒板彲鏀惧ぇ鍥剧墖:', zoomableImages.length);
+                                    
+                                    zoomableImages.forEach(img => {
+                                        img.setAttribute('onclick', 'return openImageViewerInParent(this)');
+                                    });
+                                    
+                                    // 娣诲姞浜嬩欢濮旀墭鎹曡幏鐐瑰嚮
+                                    document.addEventListener('click', function(e) {
+                                        if(e.target && e.target.classList.contains('image-zoomable')) {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            return openImageViewerInParent(e.target);
+                                        }
+                                    });
+                                });
+                                
+                                // 纭繚鎵㈡湁鍥剧墖閮芥湁data-img-src灞?
+                                document.querySelectorAll('.image-zoomable').forEach(img => {
+                                    if (!img.hasAttribute('data-img-src')) {
+                                        img.setAttribute('data-img-src', img.src);
+                                    }
+                                });
+                            `;
+                            iframeDoc.head.appendChild(script);
+                        } catch (error) {
+                            console.error(`鍚慽frame娉ㄥ叆鑴氭湰澶辫触:`, error);
+                        }
+                    };
+                    
+                    contentDiv.appendChild(iframe);
+                    tabContentsContainer.appendChild(contentDiv);
+
+                    if (index === 0) {
+                        button.classList.add('active');
+                        contentDiv.classList.add('active');
+                    }
+
+                    button.addEventListener('click', function() {
+                        tabButtonsContainer.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                        tabContentsContainer.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                        this.classList.add('active');
+                        document.getElementById(this.dataset.target).classList.add('active');
+                    });
+                });
+                console.log("Combined view setup complete.");
+            } // End of setupCombinedView definition
+
+        } // --- End of Main Window Only Code ---
+
+        // --- Code for ALL contexts (Main Window and Iframes) ---
+        
+        function selectSolution(solutionId) {
+            // const currentRoomType is already defined globally
+            console.log(`Selecting solution ${solutionId} for room type: ${currentRoomType}`);
+
+            // --- Update localStorage --- 
+            let selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+            if (currentRoomType && currentRoomType !== 'default') {
+                selections[currentRoomType] = solutionId;
+                localStorage.setItem(SELECTION_STORAGE_KEY, JSON.stringify(selections));
+                console.log('Updated localStorage:', selections);
+
+                // Notify parent window if in iframe
+                 if (window.self !== window.top) {
+                     console.log('Posting message to parent window');
+                     window.parent.postMessage({ type: 'selectionChanged', selections: selections }, '*'); 
+                 }
+            } else {
+                 console.warn('Selection in main/default view');
+                  if(layoutId) { // If it's a single view main page
+                      const tempSelections = { 'single': solutionId }; 
+                      localStorage.setItem(SELECTION_STORAGE_KEY, JSON.stringify(tempSelections));
+                      // If main window, trigger update directly (updateGlobalSummary should exist)
+                      if (window.self === window.top) { updateGlobalSummary(); }
+                  }
+            }
+             // --- End Update localStorage --- 
+
+            // Update visuals within the current view (iframe or default)
+            const defaultViewContainer = document.getElementById('default-view-container');
+            if (defaultViewContainer && !defaultViewContainer.classList.contains('hidden')) { 
+                defaultViewContainer.querySelectorAll('.solution-card').forEach(card => {
+                    card.classList.remove('border-blue-500', 'shadow-lg', 'shadow-blue-100', 'card-selected-flash'); 
+                    card.classList.add('border-gray-200');
+                    const radio = card.querySelector('.solution-radio');
+                    if (radio && parseInt(radio.value) !== solutionId) {
+                         radio.checked = false;
+                    }
+                });
+                const selectedCard = defaultViewContainer.querySelector(`.solution-card[data-solution-id="${solutionId}"]`);
+                if (selectedCard) {
+                    selectedCard.classList.remove('border-gray-200');
+                    selectedCard.classList.add('border-blue-500', 'shadow-lg', 'shadow-blue-100', 'card-selected-flash');
+                    setTimeout(() => {
+                        selectedCard.classList.remove('card-selected-flash');
+                    }, 500); 
+                    const selectedRadio = selectedCard.querySelector('.solution-radio');
+                    if (selectedRadio) {
+                        selectedRadio.checked = true;
+                    }
+                }
+            }
+            // Do NOT call updateGlobalSummary directly from here anymore
+        }
+
+        // --- Initialization Logic (runs in all contexts) ---
+        document.addEventListener('DOMContentLoaded', function() {
+            // const currentRoomType is already defined globally
+            console.log(`DOMContentLoaded in context: ${currentRoomType}`);
+
+            // Only setup combined view OR initialize default view listeners if on main page
+            if (window.self === window.top) {
+                console.log("Main window DOMContentLoaded");
+                const combinedResultsJson = localStorage.getItem('combinedResults');
+                if (combinedResultsJson) {
+                    try {
+                        const combinedResults = JSON.parse(combinedResultsJson);
+                        setupCombinedView(combinedResults);
+                    } catch (error) {
+                        console.error('Error parsing combined results:', error);
+                        initializeDefaultViewListeners(); 
+                    }
+                } else {
+                    console.log("No combined results, initializing default listeners.");
+                    initializeDefaultViewListeners(); 
+                }
+                // Update global summary on main page load
+                updateGlobalSummary(); 
+            } else { 
+                // We are in an iframe, just initialize listeners and preselection
+                console.log("Iframe DOMContentLoaded");
+                // Initialize listeners and preselection without filtering
+                initializeDefaultViewListeners();
+                initializePreselectionFromStorage();
+            }
+        });
+
+        // Separate function for initializing listeners (callable from main or iframe)
+        function initializeDefaultViewListeners() {
+             console.log("Initializing default/single view listeners.");
+             const container = document.getElementById('default-view-container');
+             if (!container) return;
+
+             container.querySelectorAll('.solution-card').forEach(card => {
+                const radio = card.querySelector('.solution-radio');
+                 if (!radio) return; // Skip if no radio found
+                const solutionId = parseInt(radio.getAttribute('data-solution-id'));
+                const label = card.querySelector(`label[for="solution${solutionId}"]`);
+
+                radio.addEventListener('change', function() {
+                    selectSolution(solutionId);
+                });
+
+                card.addEventListener('click', function(event) {
+                    if (event.target.tagName === 'A' || event.target === radio || (label && event.target === label)) {
+                        return; 
+                    }
+                    if (!radio.checked) {
+                        // radio.checked = true; // Let selectSolution handle checking
+                        selectSolution(solutionId); 
+                    }
+                });
+
+                if (label) {
+                    label.addEventListener('click', function(event) {
+                         event.preventDefault(); 
+                         if (!radio.checked) {
+                            // radio.checked = true;
+                            selectSolution(solutionId);
+                         }
+                    });
+                }
+            });
+        }
+        
+        // Separate function for pre-selecting radio based on storage (for iframe)
+        function initializePreselectionFromStorage() {
+             // const currentRoomType is defined globally
+             if(currentRoomType !== 'default') {
+               const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+               const selectedIdForThisRoom = selections[currentRoomType];
+               console.log(`Pre-selection check for ${currentRoomType}. Found ID: ${selectedIdForThisRoom}`);
+               if (selectedIdForThisRoom) {
+                   const radioToSelect = document.querySelector(`.solution-radio[data-solution-id="${selectedIdForThisRoom}"]`);
+                   if (radioToSelect) {
+                       console.log(`Pre-selecting radio for solution ${selectedIdForThisRoom}`);
+                       radioToSelect.checked = true;
+                       // Find the card and apply styles directly without triggering full selectSolution again
+                       const cardToStyle = radioToSelect.closest('.solution-card');
+                       if (cardToStyle) {
+                           document.querySelectorAll('#default-view-container .solution-card').forEach(card => {
+                                card.classList.remove('border-blue-500', 'shadow-lg', 'shadow-blue-100');
+                                card.classList.add('border-gray-200');
+                           });
+                           cardToStyle.classList.remove('border-gray-200');
+                           cardToStyle.classList.add('border-blue-500', 'shadow-lg', 'shadow-blue-100');
+                       }
+                   } else {
+                       console.log(`Radio button for pre-selection ${selectedIdForThisRoom} not found in this view.`);
+                   }
+               }
+           }
+        }
+        // --- Initialization Logic End ---
+        
+        if (window.top === window.self) {
+            // 鍙湪涓荤獥鍙ｆ彃鍏ユ寜?
+            // --- 鍔ㄦ坊鍔犺繑鍥炴寜?---
+            const backButton = document.createElement('button');
+            backButton.onclick = () => history.back();
+            // 淇敼鏍峰紡浣垮叾鏇存竻鏅帮細澧炲ぇ灏哄銆佹敼鐢ㄦ洿椴滄槑鐨勮摑鑹插姞娣遍槾?
+            backButton.className = 'fixed top-6 left-6 z-30 bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl'; 
+            backButton.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+                </svg>
+                杩斿洖
+            `;
+            document.body.appendChild(backButton);
+            // --- 缁撴潫鍔ㄦ坊鍔犺繑鍥炴寜?---
+            
+            // --- 鍔ㄦ坊鍔犺繑鍥為椤垫寜?---
+            const homeButton = document.createElement('button');
+            homeButton.onclick = () => window.location.href = '/';
+            homeButton.className = 'fixed top-6 left-48 z-50 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white py-2.5 px-5 rounded-lg flex items-center transition-all duration-300 shadow-xl'; 
+            homeButton.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                </svg>
+                杩斿洖棣栭〉
+            `;
+            document.body.appendChild(homeButton);
+            // --- 缁撴潫鍔ㄦ坊鍔犺繑鍥為椤垫寜?---
+            
+            // 鎻掑叆璐墿杞︽寜閽拰鎻愪氦璁㈠崟鎸夐挳
+            document.body.insertAdjacentHTML('beforeend', `
+                <a href="/cart_summary" id="shoppingCartBtn" class="shopping-cart-button" style="position: fixed; left: 20px; top: 50%; transform: translateY(-50%); z-index: 100;">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="cart-count">0</span>
+                </a>
+                <a href="#" id="submitOrderBtn" class="shopping-cart-button" style="position: fixed; left: 1420px; top: 50%; transform: translateY(-50%); z-index: 100; background: linear-gradient(135deg, #4299e1, #667eea);">
+                    <i class="fas fa-check-circle"></i>
+                    <span class="cart-count">鎻愪氦璁㈠崟</span>
+                </a>
+            `);
+
+            // 娣诲姞鎻愪氦璁㈠崟鎸夐挳鐨勭偣鍑讳簨?
+            document.getElementById('submitOrderBtn').addEventListener('click', function(e) {
+                e.preventDefault();
+                const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                const solutionIds = Object.values(selections).map(id => parseInt(id, 10)).filter(id => Number.isInteger(id) && id > 0);
+                localStorage.setItem('selectedSolutions', JSON.stringify(solutionIds));
+                
+                if (solutionIds.length === 0) {
+                    showNotification('请至少选择一个房间的方案', 'warning');
+                    return;
+                }
+
+                // 鏋勫缓鏌ヨ鍙傛暟
+                const queryParams = new URLSearchParams();
+                solutionIds.forEach(id => {
+                    queryParams.append('solution_ids', id);
+                });
+                
+                // 娣诲姞recognition_record_id鍙傛暟(濡傛灉瀛樺湪)
+                const recognitionRecordId = localStorage.getItem('last_recognition_record_id');
+                if (recognitionRecordId) {
+                    queryParams.append('recognition_record_id', recognitionRecordId);
+                }
+                
+                // 璺宠浆鍒拌鍗曠‘璁ら〉?
+                window.location.href = `/cart_summary?${queryParams.toString()}`;
+            });
+
+            document.getElementById('shoppingCartBtn').addEventListener('click', function(e) {
+                const selections = JSON.parse(localStorage.getItem(SELECTION_STORAGE_KEY) || '{}');
+                const solutionIds = Object.values(selections).map(id => parseInt(id, 10)).filter(id => Number.isInteger(id) && id > 0);
+                if (solutionIds.length === 0) {
+                    return;
+                }
+
+                localStorage.setItem('selectedSolutions', JSON.stringify(solutionIds));
+
+                e.preventDefault();
+                const queryParams = new URLSearchParams();
+                solutionIds.forEach(id => {
+                    queryParams.append('solution_ids', id);
+                });
+
+                const recognitionRecordId = localStorage.getItem('last_recognition_record_id');
+                if (recognitionRecordId) {
+                    queryParams.append('recognition_record_id', recognitionRecordId);
+                }
+
+                window.location.href = `/cart_summary?${queryParams.toString()}`;
+            });
+        }
+
+        let currentViewerId = null; // 璺熻釜褰撳墠鍦ㄦā鎬佹涓殑鏌ョ湅?
+        let originalParent = null;   // 璺熻釜鍘熷鐖跺?
+
+        // 鎵撳紑3D妯″瀷鏌ョ湅?
+        function openModelViewer(solutionId) {
+            const isInIframe = window.self !== window.top;
+            const viewerElement = document.getElementById(`3d-viewer-${solutionId}`);
+
+            // 濡傛灉鍦╥frame涓紝鍙戞秷鎭粰鐖剁獥?
+            if (isInIframe) {
+                const modelUrl = viewerElement.getAttribute('data-model-url');
+                console.log('鍦╥frame涓紝鍙戞墦寮㈡ā鍨嬫煡鐪嬪櫒鐨勬秷鎭?', modelUrl);
+                window.parent.postMessage({ type: 'openModelViewer', modelUrl: modelUrl }, '*');
+                return;
+            }
+
+            // --- 浠ヤ笅浠ｇ爜鍙湪涓荤獥鍙ｇ幆澧冭繍?---
+            const viewerId = `3d-viewer-${solutionId}`;
+            const viewerInstance = modelViewers[viewerId];
+            
+            if (!viewerInstance || !viewerInstance.renderer) {
+                console.error(`无法打开模型查看器：找不到ID ${viewerId} 的实例或渲染器`);
+                return;
+            }
+
+            currentViewerId = viewerId;
+            const modal = document.getElementById('modelViewerModal');
+            const modalContainer = document.getElementById('modal-model-container');
+            originalParent = document.getElementById(viewerId);
+
+            // 灏嗘覆鏌撳櫒鐨刢anvas绉诲姩鍒版ā鎬佹
+            modalContainer.appendChild(viewerInstance.renderer.domElement);
+            
+            // 鏄剧ず妯℃
+            modal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // 寮哄埗璋冩暣娓叉煋鍣ㄥぇ灏忎互閫傚簲鏂板?
+            // 闇㈣寤惰繜涓€甯т互纭繚瀹瑰櫒灏哄宸叉洿?
+            requestAnimationFrame(() => {
+                viewerInstance.handleResize(modalContainer.clientWidth, modalContainer.clientHeight);
+            });
+        }
+
+        // 鍏抽棴3D妯″瀷鏌ョ湅?
+        function closeModelViewer() {
+            // 妫㈡煡妯℃€佹鏄惁鍙锛岄伩鍏嶄笉蹇呰鐨勬搷?
+            if (!document.getElementById('modelViewerModal').classList.contains('hidden')) {
+                const modal = document.getElementById('modelViewerModal');
+                const modalContainer = document.getElementById('modal-model-container');
+
+                // 濡傛灉currentViewerId瀛樺湪锛岃鏄庢槸浠庡崱鐗囩Щ鍔ㄨ繃鏉ョ殑锛岄渶瑕佺Щ鍥炲幓
+                if (currentViewerId && originalParent) {
+                    const viewerInstance = modelViewers[currentViewerId];
+                    if (viewerInstance && viewerInstance.renderer) {
+                        // 灏嗘覆鏌撳櫒鐨刢anvas绉诲洖鍏跺師濮嬬埗瀹瑰櫒
+                        originalParent.appendChild(viewerInstance.renderer.domElement);
+                        // 璋冩暣澶у皬浠ュ簲鍘熷瀹瑰櫒
+                        viewerInstance.handleResize(originalParent.clientWidth, originalParent.clientHeight);
+                    }
+                } 
+                // 鍚﹀垯锛岃鏄庢槸鐩存帴鍦ㄦā鎬佹涓垱寤虹殑锛堟潵鑷猧frame锛夛紝娓呯┖鍗冲彲
+                else {
+                    modalContainer.innerHTML = '';
+                }
+
+                // 闅愯棌妯℃
+                modal.classList.add('hidden');
+                document.body.style.overflow = '';
+
+                // 閲嶇疆鐘?
+                currentViewerId = null;
+                originalParent = null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const closeModelBtn = document.getElementById('closeModelModal');
+            const modelModalBackdrop = document.getElementById('model-modal-backdrop');
+
+            if (closeModelBtn) {
+                closeModelBtn.addEventListener('click', closeModelViewer);
+            }
+            if (modelModalBackdrop) {
+                modelModalBackdrop.addEventListener('click', closeModelViewer);
+            }
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && !document.getElementById('modelViewerModal').classList.contains('hidden')) {
+                    closeModelViewer();
+                }
+            });
+        });
+
+        // --- Combined View Logic Start (only needed in main window) ---
+        function setupCombinedView(combinedResults) {
+            console.log("Setting up combined view with data:", combinedResults);
+            const tabButtonsContainer = document.getElementById('tab-buttons');
+            const tabContentsContainer = document.getElementById('tab-contents');
+            const defaultViewContainer = document.getElementById('default-view-container');
+            const combinedTabContainer = document.getElementById('tab-buttons-container');
+            const combinedContentContainer = document.getElementById('tab-contents-container');
+
+            if(!tabButtonsContainer || !tabContentsContainer || !defaultViewContainer || !combinedTabContainer || !combinedContentContainer) {
+                console.error("Combined view containers not found.");
+                return;
+            }
+
+            defaultViewContainer.classList.add('hidden');
+            combinedTabContainer.classList.remove('hidden');
+            combinedContentContainer.classList.remove('hidden');
+            
+            tabButtonsContainer.innerHTML = ''; 
+            tabContentsContainer.innerHTML = ''; 
+
+            // Define the fixed mapping of layout IDs to room types
+            const roomMapping = {
+                'bathroom': 1,  // Layout ID 1 for bathroom
+                'kitchen': 2,   // Layout ID 2 for kitchen
+                'bedroom': 3    // Layout ID 3 for bedroom
+            };
+
+            // Get available room types from combinedResults instead of using a fixed array
+            const availableRoomTypes = Object.keys(combinedResults);
+            console.log("Available room types:", availableRoomTypes);
+            
+            if (availableRoomTypes.length === 0) {
+                console.error("No room types found in combinedResults");
+                return;
+            }
+
+            availableRoomTypes.forEach((roomType, index) => {
+                const currentLayoutId = roomMapping[roomType];
+                if (!currentLayoutId) {
+                    console.warn(`No layout ID mapping found for room type: ${roomType}`);
+                    return; // Skip this room type if no mapping exists
+                }
+                
+                let roomName = '';
+                switch(roomType) {
+                    case 'bathroom': roomName = '卫生间'; break;
+                    case 'kitchen': roomName = '鍘ㄦ埧'; break;
+                    case 'bedroom': roomName = '鍗у'; break;
+                    default: roomName = roomType;
+                }
+
+                const button = document.createElement('button');
+                button.textContent = roomName;
+                button.classList.add('tab-button');
+                button.dataset.target = `content-${roomType}`;
+                tabButtonsContainer.appendChild(button);
+
+                const contentDiv = document.createElement('div');
+                contentDiv.id = `content-${roomType}`;
+                contentDiv.classList.add('tab-content');
+                
+                // 娣诲姞鍙傛暟鏍囪杩欐槸涓釜鍦╥frame涓殑瑙嗗浘锛岃繖鏍峰彲浠ュ湪鍙︿竴绔瘑?
+                const iframe = document.createElement('iframe');
+                iframe.src = `/layout-solutions-view/${currentLayoutId}?roomType=${roomType}&inIframe=true`; 
+                // 涓篿frame娣诲姞onload浜嬩欢锛屾敞鍏ュ浘鐗囨煡鐪嬭剼?
+                iframe.onload = function() {
+                    try {
+                        console.log(`Iframe ${roomType} 宸插姞杞斤紝娉ㄥ叆鑴氭湰...`);
+                        const iframeDoc = iframe.contentWindow.document;
+                        
+                        // 鍦╥frame鍔犺浇瀹屾垚鍚庯紝鐩存帴淇敼鎵㈡湁鍥剧墖鐨刼nclick灞?
+                        const zoomableImages = iframeDoc.querySelectorAll('.image-zoomable');
+                        console.log(`鍦╥frame ${roomType}涓壘?{zoomableImages.length}寮犲彲鏀惧ぇ鍥剧墖`);
+                        
+                        zoomableImages.forEach(img => {
+                            const imgSrc = img.getAttribute('data-img-src');
+                            img.onclick = function(e) {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                window.parent.postMessage({
+                                    type: 'openImageViewer',
+                                    imgSrc: imgSrc
+                                }, '*');
+                                return false;
+                            };
+                            
+                            // 涔熶慨鏀瑰浘鐗囨梺杈圭殑"鐐瑰嚮鏀惧ぇ"鎸夐挳
+                            const container = img.closest('.group');
+                            if (container) {
+                                const zoomButton = container.querySelector('.bg-blue-600\\/80');
+                                if (zoomButton) {
+                                    zoomButton.onclick = function(e) {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        window.parent.postMessage({
+                                            type: 'openImageViewer',
+                                            imgSrc: imgSrc
+                                        }, '*');
+                                        return false;
+                                    };
+                                }
+                            }
+                        });
+                        
+                        // 鍚慽frame娉ㄥ叆涓釜鍑芥暟锛岀敤浜庡悜鐖剁獥鍙ｅ彂娑?
+                        const script = iframeDoc.createElement('script');
+                        script.textContent = `
+                            // 鍦╥frame鍐呴儴浣跨敤鐨勫嚱鏁帮紝鍚戠埗绐楀彛鍙戝浘鐗囧湴鍧?
+                            function openImageViewerInParent(imgElement) {
+                                console.log('iframe涓皟鐢ㄥ浘鐗囨煡鐪嬪櫒');
+                                const imgSrc = imgElement.getAttribute('data-img-src');
+                                window.parent.postMessage({
+                                    type: 'openImageViewer',
+                                    imgSrc: imgSrc
+                                }, '*');
+                                return false; // 闃叉榛樿鐐瑰嚮琛屼负
+                            }
+                            
+                            // 涓篿frame鍐呯殑鎵㈡湁鍙斁澶у浘鐗囨坊鍔犵偣鍑讳簨浠?
+                            document.addEventListener('DOMContentLoaded', function() {
+                                console.log('iframe鍐呴儴鍒濆鍖栧浘鐗囨煡鐪嬪櫒...');
+                                const zoomableImages = document.querySelectorAll('.image-zoomable');
+                                console.log('iframe鍐呮壘鍒板彲鏀惧ぇ鍥剧墖:', zoomableImages.length);
+                                
+                                zoomableImages.forEach(img => {
+                                    img.setAttribute('onclick', 'return openImageViewerInParent(this)');
+                                });
+                                
+                                // 娣诲姞浜嬩欢濮旀墭鎹曡幏鐐瑰嚮
+                                document.addEventListener('click', function(e) {
+                                    if(e.target && e.target.classList.contains('image-zoomable')) {
+                                        e.preventDefault();
+                                        e.stopPropagation();
+                                        return openImageViewerInParent(e.target);
+                                    }
+                                });
+                            });
+                            
+                            // 纭繚鎵㈡湁鍥剧墖閮芥湁data-img-src灞?
+                            document.querySelectorAll('.image-zoomable').forEach(img => {
+                                if (!img.hasAttribute('data-img-src')) {
+                                    img.setAttribute('data-img-src', img.src);
+                                }
+                            });
+                        `;
+                        iframeDoc.head.appendChild(script);
+                    } catch (error) {
+                        console.error(`鍚慽frame娉ㄥ叆鑴氭湰澶辫触:`, error);
+                    }
+                };
+                
+                contentDiv.appendChild(iframe);
+                tabContentsContainer.appendChild(contentDiv);
+
+                if (index === 0) {
+                    button.classList.add('active');
+                    contentDiv.classList.add('active');
+                }
+
+                button.addEventListener('click', function() {
+                    tabButtonsContainer.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+                    tabContentsContainer.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+                    this.classList.add('active');
+                    document.getElementById(this.dataset.target).classList.add('active');
+                });
+            });
+            console.log("Combined view setup complete.");
+        }
+
+    </script>
+
+</body>
+</html> 
+

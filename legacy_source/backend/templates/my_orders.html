@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的订单 - 适老化无障碍环境数字设计与服务平台</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 text-gray-800 min-h-screen">
+    <!-- 页面背景网格 -->
+    <div class="fixed inset-0 z-0 opacity-20">
+        <div class="absolute inset-0" style="background-image: linear-gradient(rgba(0, 0, 0, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.05) 1px, transparent 1px); background-size: 20px 20px;"></div>
+    </div>
+    
+    <!-- 导航栏 -->
+    <nav class="bg-white bg-opacity-90 fixed w-full z-50 top-0 backdrop-blur-md shadow-md border-b border-gray-200">
+        <div class="container mx-auto px-6">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="flex items-center">
+                        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-8 w-auto">
+                        <span class="ml-2 text-xl font-bold text-gray-800">适老化无障碍环境数字设计与服务平台</span>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700 hover:text-blue-600 transition-colors">首页</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- 页面主体内容 -->
+    <div class="container mx-auto px-4 py-8 relative z-10 mt-20">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold mb-2 text-blue-800">我的订单</h2>
+            <div class="w-24 h-1 bg-gradient-to-r from-blue-500 to-indigo-600 mx-auto rounded-full"></div>
+        </div>
+        
+        <!-- 添加自动关联订单按钮 -->
+        <div class="flex justify-center mb-6">
+            <button id="autoLinkMyOrdersBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 px-4 rounded-md shadow-md transition duration-300 flex items-center">
+                <i class="fas fa-magic mr-2"></i> 自动关联我的订单
+            </button>
+            <div class="ml-3 text-sm text-gray-600 max-w-md">
+                点击此按钮将所有未关联用户的订单关联到您的账户
+            </div>
+        </div>
+        
+        <!-- 自动关联结果提示框 -->
+        <div id="autoLinkResult" class="hidden mb-6 bg-white shadow-md rounded-md p-4 max-w-lg mx-auto">
+            <div id="autoLinkResultContent" class="text-center"></div>
+        </div>
+        
+        {% if orders and orders|length > 0 %}
+        <div class="bg-white shadow-lg rounded-xl p-6 border border-gray-200">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">订单编号</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">创建日期</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">服务类型</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">价格</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">来源</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">状态</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        {% for order in orders %}
+                        <tr class="hover:bg-gray-50 transition-colors">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ order.id }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                {% if order.created_at is defined and order.created_at %}
+                                    {{ order.created_at.strftime('%Y-%m-%d %H:%M') if order.created_at is not string else order.created_at }}
+                                {% elif order.create_time is defined and order.create_time %}
+                                    {{ order.create_time.strftime('%Y-%m-%d %H:%M') if order.create_time is not string else order.create_time }}
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                {% if order.service_type is defined and order.service_type %}
+                                    {{ order.service_type }}
+                                {% elif order.service is defined and order.service %}
+                                    {{ order.service }}
+                                {% else %}
+                                    未知服务
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                {% if order.total_amount is defined and order.total_amount %}
+                                    {{ order.total_amount }}
+                                {% elif order.amount is defined and order.amount %}
+                                    {{ order.amount }}
+                                {% else %}
+                                    0.00
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                                {% if order.account_id %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">账户上传</span>
+                                {% else %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">个人创建</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                {% if order.status == 'pending' or order.status == '待付款' or order.status == '待处理' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">待处理</span>
+                                {% elif order.status == 'processing' or order.status == '处理中' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">处理中</span>
+                                {% elif order.status == 'completed' or order.status == '已完成' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">已完成</span>
+                                {% elif order.status == 'cancelled' or order.status == '已取消' %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">已取消</span>
+                                {% else %}
+                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">{{ order.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                <a href="/order_detail?order_id={{ order.id }}" class="text-blue-600 hover:text-blue-800 mr-3">
+                                    <i class="fas fa-eye"></i> 查看详情
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% else %}
+        <div class="bg-white shadow-lg rounded-xl p-8 border border-gray-200 text-center">
+            <div class="flex flex-col items-center justify-center py-12">
+                <div class="w-24 h-24 rounded-full bg-blue-50 flex items-center justify-center mb-6">
+                    <i class="fas fa-shopping-bag text-4xl text-blue-400"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2 text-gray-800">您还没有订单</h3>
+                <p class="text-gray-600 max-w-md mb-6">浏览我们的服务，选择适合您的定制方案</p>
+                <a href="/" class="btn-primary px-6 py-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-lg shadow-md hover:shadow-blue-200 transition duration-300">
+                    <i class="fas fa-home mr-2"></i>返回首页
+                </a>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-white shadow-inner text-gray-800 mt-16 border-t border-gray-200">
+        <div class="container mx-auto px-6 py-8">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div>
+                    <h3 class="text-xl font-bold mb-4 text-gray-800">关于我们</h3>
+                    <p class="text-gray-600">致力于为客户提供高品质的智能家居定制服务。</p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4 text-gray-800">联系方式</h3>
+                    <p class="text-gray-600">139-4156-8888</p>
+                    <p class="text-gray-600">616552338@163.com</p>
+                </div>
+                <div>
+                    <h3 class="text-xl font-bold mb-4 text-gray-800">关注我们</h3>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-gray-600 hover:text-blue-600 transition-colors">微信</a>
+                        <a href="#" class="text-gray-600 hover:text-blue-600 transition-colors">微博</a>
+                        <a href="#" class="text-gray-600 hover:text-blue-600 transition-colors">抖音</a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-gray-200 mt-8 pt-6 text-center text-sm text-gray-600">
+                © 2023 智能家居定制. 保留所有权利.
+            </div>
+        </div>
+    </footer>
+
+    <script src="{{ url_for('static', filename='js/jquery-3.5.1.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 自动关联我的订单按钮事件
+            const autoLinkBtn = document.getElementById('autoLinkMyOrdersBtn');
+            if (autoLinkBtn) {
+                autoLinkBtn.addEventListener('click', function() {
+                    // 显示处理中状态
+                    autoLinkBtn.disabled = true;
+                    autoLinkBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 关联中...';
+                    
+                    // 获取当前用户名
+                    const username = "{{ current_user.username }}";
+                    
+                    // 发送自动关联请求
+                    fetch('/api/orders/auto-link-by-name', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            username: username
+                        })
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        // 恢复按钮状态
+                        autoLinkBtn.disabled = false;
+                        autoLinkBtn.innerHTML = '<i class="fas fa-magic mr-2"></i> 自动关联我的订单';
+                        
+                        // 显示结果提示
+                        const resultDiv = document.getElementById('autoLinkResult');
+                        const resultContent = document.getElementById('autoLinkResultContent');
+                        resultDiv.classList.remove('hidden');
+                        
+                        if (data.success) {
+                            if (data.success_count > 0) {
+                                resultContent.innerHTML = `
+                                    <div class="text-green-700">
+                                        <i class="fas fa-check-circle text-green-500 text-xl mr-2"></i>
+                                        <span class="font-medium">关联成功!</span>
+                                        <p class="mt-2">成功关联 ${data.success_count} 个订单到您的账户</p>
+                                        <p class="mt-2 text-sm">页面将在3秒后刷新</p>
+                                    </div>
+                                `;
+                                
+                                // 3秒后刷新页面
+                                setTimeout(() => {
+                                    location.reload();
+                                }, 3000);
+                            } else {
+                                resultContent.innerHTML = `
+                                    <div class="text-blue-700">
+                                        <i class="fas fa-info-circle text-blue-500 text-xl mr-2"></i>
+                                        <span class="font-medium">${data.message}</span>
+                                    </div>
+                                `;
+                            }
+                        } else {
+                            resultContent.innerHTML = `
+                                <div class="text-red-700">
+                                    <i class="fas fa-exclamation-circle text-red-500 text-xl mr-2"></i>
+                                    <span class="font-medium">关联失败</span>
+                                    <p class="mt-2">${data.message}</p>
+                                </div>
+                            `;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('自动关联订单出错:', error);
+                        autoLinkBtn.disabled = false;
+                        autoLinkBtn.innerHTML = '<i class="fas fa-magic mr-2"></i> 自动关联我的订单';
+                        
+                        const resultDiv = document.getElementById('autoLinkResult');
+                        const resultContent = document.getElementById('autoLinkResultContent');
+                        resultDiv.classList.remove('hidden');
+                        resultContent.innerHTML = `
+                            <div class="text-red-700">
+                                <i class="fas fa-exclamation-circle text-red-500 text-xl mr-2"></i>
+                                <span class="font-medium">操作出错</span>
+                                <p class="mt-2">自动关联订单时出错，请稍后再试</p>
+                            </div>
+                        `;
+                    });
+                });
+            }
+        });
+    </script>
+</body>
+</html> 

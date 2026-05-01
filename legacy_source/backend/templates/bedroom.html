@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卧室定制</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 1000px;
+            margin-top: 50px;
+            padding: 30px;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+        .layout-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+            justify-content: center;
+        }
+        .layout-options.two-columns {
+            display: flex;
+            justify-content: space-between;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            gap: 40px;
+        }
+        layout-option.left-align {
+            margin-right: auto;
+            transform: translateX(-30px);
+        }
+        .layout-option.right-align {
+            margin-left: auto;
+            transform: translateX(30px);
+        }
+        .layout-option {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .layout-option:hover {
+            transform: translateY(-5px);
+            border-color: #06b6d4;
+            box-shadow: 0 5px 15px rgba(6, 182, 212, 0.3);
+        }
+        .layout-option.selected {
+            border-color: #06b6d4;
+            background: rgba(6, 182, 212, 0.1);
+        }
+        .layout-option img {
+            width: 100%;
+            max-width: 200px;
+            height: auto;
+            margin: 15px auto;
+            border-radius: 8px;
+            display: block;
+            object-fit: cover;
+            aspect-ratio: 4/3;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        .form-control {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+        }
+        .form-control:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #06b6d4;
+            color: white;
+            box-shadow: 0 0 0 0.25rem rgba(6, 182, 212, 0.25);
+        }
+        .btn-primary {
+            background: #06b6d4;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        .btn-primary:hover {
+            background: #0891b2;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(6, 182, 212, 0.4);
+        }
+        .tech-text {
+            text-shadow: 0 0 10px rgba(6, 182, 212, 0.5);
+        }
+        .dimension-input {
+            position: relative;
+        }
+        /* Removing the meter character that appears after inputs
+        .dimension-input::after {
+            content: '米';
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(255, 255, 255, 0.5);
+        }
+        */
+    </style>
+</head>
+<body>
+    <div class="container mx-auto px-4 py-8">
+        <!-- 返回按钮 -->
+        <div class="flex mb-4 space-x-4">
+            <button onclick="history.back()" class="bg-cyan-700 hover:bg-cyan-800 text-white py-2 px-4 rounded flex items-center transition-all duration-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M9.707 16.707a1 1 0 01-1.414 0l-6-6a1 1 0 010-1.414l6-6a1 1 0 011.414 1.414L5.414 9H17a1 1 0 110 2H5.414l4.293 4.293a1 1 0 010 1.414z" clip-rule="evenodd" />
+                </svg>
+                返回
+            </button>
+            <a href="/" class="bg-cyan-600 hover:bg-cyan-700 text-white py-2 px-4 rounded flex items-center transition-all duration-300">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                </svg>
+                返回首页
+            </a>
+        </div>
+        
+        <!-- 识别结果信息条 -->
+        <div id="recognitionInfo" class="bg-cyan-800 text-white rounded-lg mb-6 p-4 shadow-lg hidden">
+            <div class="flex items-center justify-between">
+                <div>
+                    <span class="font-medium">识别结果：</span> 
+                    <span class="font-bold">卧室</span>
+                    <span class="mx-3">|</span>
+                    <span class="font-medium">置信度：</span>
+                    <span id="confidenceValue" class="font-bold">95%</span>
+                </div>
+                <button id="closeRecognitionInfo" class="text-white hover:text-gray-200">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        </div>
+        
+        <h1 class="text-3xl font-bold text-gray-100 mb-8 text-center">卧室适老化改造方案</h1>
+        
+        <div class="glass-card">
+            <h1 class="text-3xl font-bold mb-6 tech-text text-center">卧室定制</h1>
+            
+            <form id="bedroomForm">
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold mb-4 tech-text">选择布局</h3>
+                    <div class="layout-options two-columns">
+                        <div class="layout-option left-align" data-layout="双人间">
+                            <h5 class="font-semibold">双人间</h5>
+                            <img src="/static/images/zhuwo.jpg" alt="双人间">
+                            <p class="text-sm text-gray-300">适合两人居住的卧室</p>
+                        </div>
+                        <div class="layout-option right-align" data-layout="单人间">
+                            <h5 class="font-semibold">单人间</h5>
+                            <img src="/static/images/ciwo.jpg" alt="单人间">
+                            <p class="text-sm text-gray-300">适合单人居住的卧室</p>
+                        </div>
+                    </div>
+                    <input type="hidden" id="layout" name="layout">
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold mb-4 tech-text">床型结构</h3>
+                    <div class="layout-options">
+                        <div class="layout-option" data-bed-type="单人床">
+                            <h5 class="font-semibold">单人床</h5>
+                            <img src="/static/images/single-bed.jpg" alt="单人床">
+                            <p class="text-sm text-gray-300">适合单人使用，节省空间</p>
+                        </div>
+                        <div class="layout-option" data-bed-type="双人床">
+                            <h5 class="font-semibold">双人床</h5>
+                            <img src="/static/images/double-bed.jpg" alt="双人床">
+                            <p class="text-sm text-gray-300">适合两人使用，空间舒适</p>
+                        </div>
+                        <div class="layout-option" data-bed-type="两个床">
+                            <h5 class="font-semibold">两个床</h5>
+                            <img src="/static/images/twin-beds.jpg" alt="两个床">
+                            <p class="text-sm text-gray-300">适合两人分别使用，空间利用更灵活</p>
+                        </div>
+                    </div>
+                    <input type="hidden" id="bedType" name="bedType">
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <div class="form-group dimension-input">
+                            <label for="length" class="form-label">长度/m</label>
+                            <input type="number" class="form-control" id="length" name="length" step="0.001" min="0" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group dimension-input">
+                            <label for="width" class="form-label">宽度/m</label>
+                            <input type="number" class="form-control" id="width" name="width" step="0.001" min="0" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group dimension-input">
+                            <label for="height" class="form-label">高度/m</label>
+                            <input type="number" class="form-control" id="height" name="height" step="0.001" min="0" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="volume" class="form-label">体积/m³</label>
+                            <input type="number" class="form-control bg-transparent" id="volume" name="volume" step="0.001" readonly>
+                            <small class="text-gray-400">自动计算（长×宽×高）</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="area" class="form-label">面积/m²</label>
+                            <input type="number" class="form-control bg-transparent" id="area" name="area" step="0.001" readonly>
+                            <small class="text-gray-400">自动计算（长×宽）</small>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="aspectRatio" class="form-label">长宽比</label>
+                            <input type="text" class="form-control bg-transparent" id="aspectRatio" name="aspectRatio" readonly>
+                            <small class="text-gray-400">自动计算（长:宽）</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 添加用户信息部分 -->
+                <!-- Removed User Info Section -->
+
+                <div class="text-center mt-6">
+                    <button type="submit" class="btn btn-primary">提交定制方案</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 声明为全局变量以便所有函数都能访问
+        let recognitionConfidence = 0.9; // 默认置信度
+        let originalImagePath = ''; // 默认图片路径
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // 获取所有需要的元素
+            const bedroomForm = document.getElementById('bedroomForm');
+            const lengthInput = document.getElementById('length');
+            const widthInput = document.getElementById('width');
+            const heightInput = document.getElementById('height');
+            const volumeInput = document.getElementById('volume');
+            const areaInput = document.getElementById('area');
+            const aspectRatioInput = document.getElementById('aspectRatio');
+            
+            // 从URL获取图片路径参数
+            const urlParams = new URLSearchParams(window.location.search);
+            if(urlParams.has('image_path')) {
+                originalImagePath = urlParams.get('image_path');
+                console.log('从URL获取图片路径:', originalImagePath);
+            }
+            
+            // 检查是否有从识别页面传来的数据
+            const recognitionData = sessionStorage.getItem('recognitionData');
+            if (recognitionData) {
+                try {
+                    const data = JSON.parse(recognitionData);
+                    console.log('识别结果:', data);
+                    
+                    // 显示识别信息条
+                    const recognitionInfo = document.getElementById('recognitionInfo');
+                    const confidenceValue = document.getElementById('confidenceValue');
+                    
+                    // 如果有置信度，使用识别页面传来的值并显示
+                    if (data.confidence) {
+                        recognitionConfidence = data.confidence;
+                        confidenceValue.textContent = (data.confidence * 100).toFixed(2) + '%';
+                        recognitionInfo.classList.remove('hidden');
+                    }
+                    
+                    // 关闭按钮事件
+                    document.getElementById('closeRecognitionInfo').addEventListener('click', function() {
+                        recognitionInfo.classList.add('hidden');
+                    });
+                } catch (error) {
+                    console.error('解析识别数据出错:', error);
+                }
+            }
+            
+            // 如果sessionStorage中有图片路径，优先使用
+            const storedImagePath = sessionStorage.getItem('recognizedImagePath');
+            if (storedImagePath) {
+                originalImagePath = storedImagePath;
+                console.log('从SessionStorage获取识别图片路径:', originalImagePath);
+                // 可以在页面上显示已上传的图片
+            }
+            
+            // 布局选项点击事件
+            document.querySelectorAll('.layout-option[data-layout]').forEach(option => {
+            option.addEventListener('click', function() {
+                    document.querySelectorAll('.layout-option[data-layout]').forEach(opt => {
+                        opt.classList.remove('selected');
+                    });
+                this.classList.add('selected');
+                    document.getElementById('layout').value = this.getAttribute('data-layout');
+                });
+            });
+
+            // 床型选择
+            document.querySelectorAll('.layout-option[data-bed-type]').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.layout-option[data-bed-type]').forEach(opt => opt.classList.remove('selected'));
+                    this.classList.add('selected');
+                    document.getElementById('bedType').value = this.dataset.bedType;
+            });
+        });
+
+            // 自动计算
+            document.getElementById('length').addEventListener('input', validateAndCalculate);
+            document.getElementById('width').addEventListener('input', validateAndCalculate);
+            document.getElementById('height').addEventListener('input', validateAndCalculate);
+            
+            // 添加失去焦点时格式化为3位小数
+            document.getElementById('length').addEventListener('blur', formatDecimal);
+            document.getElementById('width').addEventListener('blur', formatDecimal);
+            document.getElementById('height').addEventListener('blur', formatDecimal);
+            
+            // 格式化为固定3位小数
+            function formatDecimal(e) {
+                if (e.target.value !== '') {
+                    const value = parseFloat(e.target.value);
+                    if (!isNaN(value)) {
+                        e.target.value = value.toFixed(3);
+                    }
+                }
+            }
+
+            // 验证输入并计算
+            function validateAndCalculate() {
+                const lengthInput = document.getElementById('length');
+                const widthInput = document.getElementById('width');
+                const heightInput = document.getElementById('height');
+                // 负值处理
+                if (lengthInput.value < 0) lengthInput.value = 0;
+                if (widthInput.value < 0) widthInput.value = 0;
+                if (heightInput.value < 0) heightInput.value = 0;
+                
+                // 进行计算
+                calculateMeasurements();
+            }
+
+            function calculateMeasurements() {
+            const length = parseFloat(document.getElementById('length').value) || 0;
+            const width = parseFloat(document.getElementById('width').value) || 0;
+            const height = parseFloat(document.getElementById('height').value) || 0;
+                
+                // 计算体积
+                document.getElementById('volume').value = (length * width * height).toFixed(3);
+                
+                // 计算面积
+                document.getElementById('area').value = (length * width).toFixed(3);
+                
+                // 计算长宽比 - 改进后的算法
+                if (length > 0 && width > 0) {
+                    // 确定较大和较小的尺寸
+                    let larger = Math.max(length, width);
+                    let smaller = Math.min(length, width);
+                    
+                    // 计算比例，将较小数字归一化为1
+                    let ratio = larger / smaller;
+                    
+                    // 格式化为3位小数
+                    document.getElementById('aspectRatio').value = `${ratio.toFixed(3)}:1`;
+                } else {
+                    document.getElementById('aspectRatio').value = '';
+                }
+            }
+
+            // 计算最大公约数
+            function getGCD(a, b) {
+                a = Math.abs(a);
+                b = Math.abs(b);
+                
+                // 使用欧几里得算法
+                if (b > a) {
+                    [a, b] = [b, a];
+                }
+                
+                while (b > 0) {
+                    let temp = b;
+                    b = a % b;
+                    a = temp;
+                }
+                
+                return a;
+            }
+
+            // 地址三级联动
+            // Removed address selection javascript code block
+
+        }); // Adding the missing closing bracket here
+
+        // 表单提交
+        document.getElementById('bedroomForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            
+            // 添加地址验证
+            // Removed address validation logic
+                
+            // 首先保存布局选择信息
+            const layoutSelectionData = {
+                // 识别相关信息
+                recognition_type: 'bedroom',  // 识别类型：卧室
+                recognition_confidence: recognitionConfidence || 0.9, // 使用识别页面传来的置信度，如果没有则使用默认值
+                original_image_path: originalImagePath || '',  // 使用识别页面传来的图片路径，如果没有则为空字符串
+                
+                // 布局信息
+                layout_type: formData.get('layout') || '标准卧室',  // 布局类型：主卧室或次卧室，提供默认值
+                layout_style: formData.get('bedType') || '标准床',  // 风格类型：此字段会被保存到buju列，值为单人床、双人床等
+                
+                // 房间尺寸信息
+                room_length: parseFloat(formData.get('length') || 0),
+                room_width: parseFloat(formData.get('width') || 0),
+                room_height: parseFloat(formData.get('height') || 0),
+                room_area: parseFloat(formData.get('area') || 0),
+                
+                // 用户联系信息 - Removed
+                // name: formData.get('name'),
+                // phone: formData.get('phone'),
+                // address_province: formData.get('address[province]'),
+                // address_city: formData.get('address[city]'),
+                // address_district: formData.get('address[district]'),
+                // address_detail: formData.get('address[detail]'),
+                
+                // 服务需求信息 - Removed
+                // special_requirements: formData.get('serviceNeed') || '',
+                // budget: formData.get('budget') ? parseFloat(formData.get('budget')) : 0  // 预算，如果有的话
+            };
+        
+            // 显示加载状态
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.disabled = true;
+            submitBtn.textContent = '提交中...';
+            
+            console.log('准备发送数据:', layoutSelectionData);
+            
+            // 保存数据到后端
+            fetch('/api/layout-selections', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(layoutSelectionData)
+            })
+            .then(response => {
+                console.log('API响应状态:', response.status);
+                if (!response.ok) {
+                    return response.json().then(errorData => {
+                        throw new Error('API错误(' + response.status + '): ' + (errorData.message || '未知错误'));
+                    });
+                }
+                return response.json();
+            })
+            .then(result => {
+                console.log('API响应数据:', result);
+                if (result.success && result.layout_id) { // 确保成功且有layout_id
+                    console.log('提交成功！布局ID：', result.layout_id);
+                    const currentRoomType = 'bedroom'; // 当前页面是卧室
+
+                    // 1. 存储当前房间的布局ID
+                    let combinedResults = JSON.parse(localStorage.getItem('combinedResults') || '{}');
+                    combinedResults[currentRoomType] = result.layout_id;
+                    localStorage.setItem('combinedResults', JSON.stringify(combinedResults));
+                    console.log('当前存储的合并结果:', combinedResults);
+
+                    // 2. 检查是否是顺序填写的一部分
+                    const selectedRoomsJson = localStorage.getItem('selectedRooms');
+                    const currentRoomIndexStr = localStorage.getItem('currentRoomIndex');
+                    
+                    if (selectedRoomsJson && currentRoomIndexStr !== null) {
+                        try {
+                            const selectedRooms = JSON.parse(selectedRoomsJson);
+                            let currentRoomIndex = parseInt(currentRoomIndexStr, 10);
+                            
+                            console.log('当前房间序列:', selectedRooms, '索引:', currentRoomIndex);
+
+                            // 移动到下一个房间的索引
+                            currentRoomIndex++;
+                            
+                            if (currentRoomIndex < selectedRooms.length) {
+                                // 如果序列中还有下一个房间，自动跳转
+                                const nextRoom = selectedRooms[currentRoomIndex];
+                                let nextUrl = '';
+                                
+                                switch (nextRoom) {
+                                    case 'kitchen': 
+                                        nextUrl = '/kitchen'; 
+                                        break;
+                                    case 'bedroom': 
+                                        nextUrl = '/bedroom'; 
+                                        break;
+                                    case 'bathroom': 
+                                        nextUrl = '/bathroom'; 
+                                        break;
+                                }
+                                
+                                if (nextUrl) {
+                                    // 更新当前索引
+                                    localStorage.setItem('currentRoomIndex', currentRoomIndex.toString());
+                                    nextUrl += '?part_of_sequence=true';
+                                    console.log('自动跳转到下一个房间:', nextUrl);
+                                    window.location.href = nextUrl;
+                                    return; // 结束处理
+                                }
+                            } else {
+                                // 如果这是序列中的最后一个房间，跳转到方案选择页面
+                                console.log('所有房间信息已填写完成，跳转到方案选择页面');
+                                
+                                // 清除序列信息
+                                localStorage.removeItem('selectedRooms');
+                                localStorage.removeItem('currentRoomIndex');
+                                
+                                // 跳转到方案选择页面（使用第一个房间的ID）
+                                const roomOrder = ['bathroom', 'kitchen', 'bedroom'];
+                                let firstRoomLayoutId = null;
+                                
+                                // 找到第一个被选择的房间的layout_id
+                                for (const room of roomOrder) {
+                                    if (combinedResults[room]) {
+                                        firstRoomLayoutId = combinedResults[room];
+                                        break;
+                                    }
+                                }
+                                
+                                if (firstRoomLayoutId) {
+                                    window.location.href = `/layout-solutions-view/${firstRoomLayoutId}`;
+                                    return; // 结束处理
+                                }
+                            }
+                        } catch (error) {
+                            console.error('处理房间序列跳转时出错:', error);
+                        }
+                    }
+                    
+                    // 3. 如果不是序列的一部分或出现错误，显示成功消息
+                    const formContainer = document.querySelector('.glass-card');
+                    const successMessage = document.createElement('div');
+                    successMessage.className = 'alert alert-success mt-4 mb-4';
+                    successMessage.style.backgroundColor = 'rgba(6, 182, 212, 0.2)';
+                    successMessage.style.borderColor = '#06b6d4';
+                    successMessage.style.color = 'white';
+                    successMessage.style.padding = '15px';
+                    successMessage.style.borderRadius = '8px';
+                    successMessage.innerHTML = `
+                        <h4 class="mb-3">提交成功!</h4>
+                        <p>您的卧室布局信息已保存，您可以继续添加其他房间的布局，或者立即查看设计方案。</p>
+                        <div class="mt-4">
+                            <button type="button" id="viewSolutionsBtn" class="btn-primary py-2 px-4 mr-2">查看设计方案</button>
+                            <button type="button" id="addMoreRoomsBtn" class="btn btn-outline-light py-2 px-4">添加更多房间</button>
+                        </div>
+                    `;
+                    
+                    // 清空表单并显示成功消息
+                    formContainer.innerHTML = '';
+                    formContainer.appendChild(successMessage);
+                    
+                    // 添加按钮事件处理
+                    document.getElementById('viewSolutionsBtn').addEventListener('click', function() {
+                        window.location.href = `/layout-solutions-view/${result.layout_id}`;
+                    });
+                    
+                    document.getElementById('addMoreRoomsBtn').addEventListener('click', function() {
+                        window.location.href = '/';  // 返回首页或其他房间选择页面
+                    });
+                } else {
+                    console.log('提交失败或缺少layout_id:', result.message || '未知错误');
+                    alert('提交失败：' + (result.message || '无法获取布局ID'));
+                }
+            })
+            .catch(error => {
+                console.error('提交过程发生错误:', error);
+                alert('提交出错：' + error.message);
+            })
+            .finally(() => {
+                // 恢复按钮状态
+                submitBtn.disabled = false;
+                submitBtn.textContent = originalText;
+            });
+        });
+    </script>
+</body>
+</html> 
